@@ -41,6 +41,8 @@ async function traer(t: Tabla) {
   const [col, asc] = ORDEN[t] || [CLAVE[t] || "id", true];
   for (let desde = 0; ; desde += 1000) {
     const { data, error } = await sb().from(t).select("*").order(col, { ascending: asc }).range(desde, desde + 999);
+    // Tabla de una migración que todavía no se corrió en la base: se sigue sin ella
+    if (error && t === "facturacion" && /PGRST205|42P01|does not exist|Could not find the table/i.test(`${error.code} ${error.message}`)) return [];
     if (error) throw error;
     filas.push(...(data || []));
     if (!data || data.length < 1000) break;

@@ -24,7 +24,7 @@ function Editar({ o }: { o: TOrden }) {
   return (
     <Ventana titulo={"Editar " + tema.t("orden_abrev") + "-" + num4(o.numero)} onSubmit={async (v) => {
       await actualizar("ordenes", o.id, { titulo: v.titulo, descripcion: v.descripcion || null, tipo: v.tipo, vence: v.vence || null, asignado_a: v.asignado || null, contratista_id: await proveedorDe(v, "contratista", d),
-        horas_estimadas: v.horas_estimadas ? Number(v.horas_estimadas.replace(",", ".")) : null });
+        ...(v.horas_estimadas || o.horas_estimadas !== undefined ? { horas_estimadas: v.horas_estimadas ? Number(v.horas_estimadas.replace(",", ".")) : null } : {}) });
       await d.recargar("ordenes"); avisar("Orden guardada");
     }}>
       <Campo label="Título"><input type="text" name="titulo" required defaultValue={o.titulo} /></Campo>

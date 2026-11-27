@@ -53,9 +53,11 @@ export function FormEquipo() {
         nombre: v("nombre"), marca: v("marca") || null, modelo: v("modelo") || null, serie: v("serie") || null, potencia: v("potencia") || null,
         tension: v("tension") || null, proveedor_id: await proveedorDe(valoresForm(f), "proveedor", d), planos: v("planos") || null, criticidad: v("criticidad") || "media",
         notas: v("notas") || null, campos: valores,
-        horas_semana: v("horas_semana") ? Number(v("horas_semana").replace(",", ".")) : null,
-        valor_reposicion: v("valor_reposicion") ? Number(v("valor_reposicion").replace(/\./g, "").replace(",", ".")) : null,
       };
+      // Datos para los indicadores: solo si se cargaron o si la base ya tiene esas columnas (migración de indicadores)
+      const conKpi = e ? e.horas_semana !== undefined : d.equipos.some((x) => x.horas_semana !== undefined);
+      if (v("horas_semana") || conKpi) fila.horas_semana = v("horas_semana") ? Number(v("horas_semana").replace(",", ".")) : null;
+      if (v("valor_reposicion") || conKpi) fila.valor_reposicion = v("valor_reposicion") ? Number(v("valor_reposicion").replace(/\./g, "").replace(",", ".")) : null;
       let eq: Equipo;
       if (e) eq = await actualizar("equipos", e.id, fila) as Equipo;
       else {

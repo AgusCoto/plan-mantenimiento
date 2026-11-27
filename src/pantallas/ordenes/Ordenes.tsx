@@ -88,7 +88,7 @@ export function NuevaOrden() {
       await insertar("ordenes", {
         id, equipo_id: equipoId, reporte_id: r?.id || null, titulo: v("titulo"), descripcion: v("descripcion") || null, tipo: v("tipo") || "correctiva",
         parada: r ? r.parada : parada, asignado_a: v("asignado") || null, contratista_id: await proveedorDe(valores(f), "contratista", d), vence: v("vence") || null,
-        horas_estimadas: v("horas_estimadas") ? Number(v("horas_estimadas").replace(",", ".")) : null,
+        ...(v("horas_estimadas") ? { horas_estimadas: Number(v("horas_estimadas").replace(",", ".")) } : {}),
       });
       await d.recargar("ordenes", "reportes_falla", "equipos");
       avisar(`${tema.t("orden")} creada`); nav("/ordenes/" + id, { replace: true });
