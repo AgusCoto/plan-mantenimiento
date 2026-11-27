@@ -304,5 +304,28 @@ r = await jefe.from("preventivos").delete().eq("id", prev.id).select(); prueba("
 sql("select public.avisos_diarios()");
 prueba("el resumen diario cuenta los preventivos vencidos", /preventivos vencidos/.test(sql(`select cuerpo from avisos where usuario_id = '${jefe.uid}' and tipo = 'resumen_diario' order by id desc limit 1`)));
 
+console.log("Indicadores");
+r = await jefe.from("facturacion").insert({ empresa_id: emp.INY, mes: "2026-10-01", monto: 5000000 }).select().single();
+const fac = r.data; prueba("el jefe carga la facturación del mes", !!fac?.id, r.error);
+r = await jefe.from("facturacion").insert({ empresa_id: emp.INY, mes: "2026-10-01", monto: 1 }).select(); prueba("una sola por empresa y mes", !!r.error, r);
+r = await jefe.from("facturacion").insert({ empresa_id: emp.INY, mes: "2026-09-15", monto: 1 }).select(); prueba("el mes va como primer día", !!r.error, r);
+r = await dir.from("facturacion").select("monto").eq("id", fac.id); prueba("dirección la ve", filas(r) === 1, r);
+r = await dir.from("facturacion").update({ monto: 1 }).eq("id", fac.id).select(); prueba("dirección no la cambia", no(r), r);
+r = await enc.from("facturacion").select("id"); prueba("el encargado no ve la facturación", no(r), r);
+r = await tec.from("facturacion").select("id"); prueba("el técnico tampoco", no(r), r);
+r = await enc.from("facturacion").insert({ empresa_id: emp.INY, mes: "2026-08-01", monto: 1 }).select(); prueba("ni la carga", no(r) || !!r.error, r);
+r = await jefe.from("facturacion").update({ monto: 5200000 }).eq("id", fac.id).select().single(); prueba("el jefe la corrige", Number(r.data?.monto) === 5200000, r.error);
+r = await jefe.from("facturacion").delete().eq("id", fac.id).select(); prueba("no se borra", no(r) || !!r.error, r);
+prueba("queda en el historial de modificaciones", Number(sql(`select count(*) from registro_cambios where tabla = 'facturacion' and registro = '${fac.id}'`)) >= 2);
+r = await jefe.from("equipos").update({ horas_semana: 90, valor_reposicion: 2500000 }).eq("id", comp2.id).select().single();
+prueba("el jefe carga horas de operación y valor de reposición del equipo", Number(r.data?.horas_semana) === 90 && Number(r.data?.valor_reposicion) === 2500000, r.error);
+r = await jefe.from("equipos").update({ horas_semana: 200 }).eq("id", comp2.id).select(); prueba("no más de 168 horas por semana", !!r.error, r);
+r = await enc.from("equipos").update({ valor_reposicion: 1 }).eq("id", comp2.id).select(); prueba("el encargado no cambia el valor de reposición", no(r), r);
+r = await enc.from("ordenes").insert({ equipo_id: comp2.id, titulo: "Con horas estimadas", horas_estimadas: 3.5 }).select().single();
+const otH = r.data; prueba("el encargado carga las horas estimadas de una orden", Number(otH?.horas_estimadas) === 3.5, r.error);
+r = await enc.from("ordenes").update({ horas_estimadas: 5 }).eq("id", otH.id).select().single(); prueba("y las corrige después", Number(r.data?.horas_estimadas) === 5, r.error);
+r = await tec.from("ordenes").update({ horas_estimadas: 1 }).eq("id", otH.id).select(); prueba("el técnico no", no(r), r);
+prueba("los parámetros de los indicadores vienen cargados", sql("select count(*) from config where clave like 'kpi_%'") === "4");
+
 console.log(`\n${ok} correctas, ${mal} con problemas`);
 process.exit(mal ? 1 : 0);

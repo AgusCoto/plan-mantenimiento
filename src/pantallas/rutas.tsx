@@ -19,6 +19,7 @@ import { Externos } from "./Externos";
 import { Proveedores } from "./Proveedores";
 import { Preventivos } from "./preventivos/Preventivos";
 import { Escanear } from "./Escanear";
+import { Indicadores } from "./indicadores/Indicadores";
 import { Ayuda, BuscarFallas, HistorialIntervenciones, InformeMensual, Manuales, ResumenDireccion } from "./Consultas";
 
 export interface ItemMenu { a: string; texto: string; ico: string; insignia?: number; perfiles: Perfil[]; accion?: "cuenta" | "salir" }
@@ -53,6 +54,7 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
       { a: "/fallas", texto: "Buscar fallas anteriores", ico: "buscar", perfiles: [...MANT, "direccion"] },
       { a: "/intervenciones", texto: "Historial de intervenciones", ico: "reloj", perfiles: [...MANT, "direccion"] },
       { a: "/externos", texto: "Intervenciones externas", ico: "registro", perfiles: ["jefe", "encargado", "direccion"] },
+      { a: "/indicadores", texto: "Indicadores (MTBF, MTTR…)", ico: "pulso", perfiles: ["jefe", "encargado", "direccion"] },
       { a: "/informe", texto: "Informe mensual", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] },
       { a: "/registro", texto: "Historial de modificaciones", ico: "lapiz", perfiles: ["jefe", "direccion"] },
       { a: "/exportar", texto: "Exportar datos", ico: "descargar", perfiles: ["jefe", "direccion"] },
@@ -88,6 +90,7 @@ export function rutasExtra(perfil: Perfil): ReactNode[] {
     <Route key="ext" path="/externos" element={solo(["jefe", "encargado", "direccion"], perfil, <Externos />)} />,
     <Route key="fal" path="/fallas" element={solo([...MANT, "direccion"], perfil, <BuscarFallas />)} />,
     <Route key="int" path="/intervenciones" element={solo([...MANT, "direccion"], perfil, <HistorialIntervenciones />)} />,
+    <Route key="kpi" path="/indicadores" element={solo(["jefe", "encargado", "direccion"], perfil, <Indicadores />)} />,
     <Route key="inf" path="/informe" element={solo(["jefe", "encargado", "direccion"], perfil, <InformeMensual />)} />,
     <Route key="res" path="/resumen" element={solo(["jefe", "direccion"], perfil, <ResumenDireccion />)} />,
     <Route key="man" path="/manuales" element={solo(MANT, perfil, <Manuales />)} />,

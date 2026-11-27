@@ -88,6 +88,7 @@ export function NuevaOrden() {
       await insertar("ordenes", {
         id, equipo_id: equipoId, reporte_id: r?.id || null, titulo: v("titulo"), descripcion: v("descripcion") || null, tipo: v("tipo") || "correctiva",
         parada: r ? r.parada : parada, asignado_a: v("asignado") || null, contratista_id: await proveedorDe(valores(f), "contratista", d), vence: v("vence") || null,
+        horas_estimadas: v("horas_estimadas") ? Number(v("horas_estimadas").replace(",", ".")) : null,
       });
       await d.recargar("ordenes", "reportes_falla", "equipos");
       avisar(`${tema.t("orden")} creada`); nav("/ordenes/" + id, { replace: true });
@@ -108,6 +109,7 @@ export function NuevaOrden() {
         <div className="fila">
           <Campo label="Tipo"><select name="tipo" defaultValue="correctiva"><option value="correctiva">Correctiva</option><option value="preventiva">Preventiva</option><option value="mejora">Mejora</option></select></Campo>
           <Campo label="Vence"><input type="date" name="vence" /></Campo>
+          <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" /></Campo>
         </div>
         {!r && <label className="opciones"><input type="checkbox" checked={parada} onChange={(x) => setParada(x.target.checked)} /><span>La máquina está parada</span></label>}
         <div className="fila">

@@ -134,10 +134,10 @@ async function enviarOEncolar(o: Op, local: unknown, archivo?: Blob) {
 }
 
 /* ---------- API para las pantallas ---------- */
-const TABLAS_UUID = new Set(["equipos", "documentos", "reportes_falla", "ordenes", "fichas", "costos_orden", "pedidos_compra", "adjuntos", "movimientos_equipo", "proveedores", "areas", "empresas"]);
+const TABLAS_UUID = new Set(["equipos", "documentos", "reportes_falla", "ordenes", "fichas", "costos_orden", "pedidos_compra", "adjuntos", "movimientos_equipo", "proveedores", "areas", "empresas", "facturacion"]);
 const ETIQUETAS: Record<string, string> = {
   reportes_falla: "Reporte de falla", fichas: "Ficha de trabajo", adjuntos: "Foto o video", costos_orden: "Costo", ordenes: "Orden de trabajo",
-  equipos: "Equipo", documentos: "Documento", pedidos_compra: "Pedido de compra", config: "Configuración", preferencias_usuario: "Preferencias",
+  equipos: "Equipo", documentos: "Documento", pedidos_compra: "Pedido de compra", config: "Configuración", preferencias_usuario: "Preferencias", facturacion: "Facturación",
 };
 
 /** Inserta (o reenvía sin duplicar) una fila. Sin señal devuelve la fila con `_pendiente: true`. */

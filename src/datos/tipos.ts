@@ -18,6 +18,7 @@ export interface Equipo extends Control {
   serie: string | null; potencia: string | null; tension: string | null; proveedor_id: string | null; planos: string | null;
   criticidad: "alta" | "media" | "baja"; empresa_ubicacion_id: string; area_id: string | null; ubicacion: string | null; estado: EstadoEquipo;
   campos: Record<string, unknown>; horometro: number | null; horometro_fecha: string | null; notas: string | null; ejemplo: boolean;
+  horas_semana?: number | null; valor_reposicion?: number | null;
 }
 export interface Alias { alias: string; equipo_id: string }
 export interface Documento extends Control { id: string; equipo_id: string; categoria: string; nombre: string; bucket: string | null; ruta: string | null; url: string | null; mime: string | null; bytes: number | null; activo: boolean }
@@ -38,8 +39,10 @@ export interface Orden extends Control {
   id: string; numero: number; equipo_id: string; reporte_id: string | null; titulo: string; descripcion: string | null; tipo: "correctiva" | "preventiva" | "mejora";
   estado: EstadoOrden; parada: boolean; prioridad_calculada: Prioridad; prioridad: Prioridad; prioridad_por: string | null; prioridad_en: string | null;
   asignado_a: string | null; contratista_id: string | null; vence: string | null; empresa_cargo_id: string; requiere_verificacion: boolean;
-  terminada_en: string | null; cerrada_en: string | null; motivo_anulacion: string | null; preventivo_id?: string | null;
+  terminada_en: string | null; cerrada_en: string | null; motivo_anulacion: string | null; preventivo_id?: string | null; horas_estimadas?: number | null;
 }
+/** Facturación mensual de una empresa (para el costo de mantenimiento sobre la facturación). */
+export interface Facturacion extends Control { id: string; empresa_id: string; mes: string; monto: number }
 export type UnidadPreventivo = "dias" | "semanas" | "meses" | "anios" | "horas";
 export interface Preventivo extends Control {
   id: string; equipo_id: string; titulo: string; descripcion: string | null; frecuencia: number; unidad: UnidadPreventivo;
@@ -65,6 +68,6 @@ export interface Aviso { id: number; usuario_id: string; tipo: string; titulo: s
 export interface Datos {
   empresas: Empresa[]; usuarios: Usuario[]; usuario_empresas: UsuarioEmpresa[]; areas: Area[]; tipos_equipo: TipoEquipo[]; listas: ItemLista[]; config: Config[];
   proveedores: Proveedor[]; equipos: Equipo[]; equipo_alias: Alias[]; documentos: Documento[]; movimientos_equipo: Movimiento[]; reportes_falla: Reporte[];
-  ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[];
+  ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[]; facturacion: Facturacion[];
 }
 export type Tabla = keyof Datos;

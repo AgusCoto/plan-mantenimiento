@@ -264,6 +264,7 @@ export function Ayuda() {
           <Q q="¿Cómo apruebo compras?"><b>Menú → Pedidos de compra</b>: Aprobar o Rechazar. Lo que pedís vos queda aprobado.</Q>
           <Q q="¿Usuarios, nombres, colores y logo?"><b>Menú → Usuarios y permisos</b> (alta, baja, eliminar, contraseñas) y <b>Menú → Configuración</b> (apariencia, empresas y siglas, vocabulario, campos de la ficha, etiqueta QR).</Q>
         </>}
+        {p !== "operario" && p !== "tecnico" && <Q q="¿Dónde veo los indicadores (MTBF, MTTR, disponibilidad…)?"><b>Menú → Indicadores</b>. La app los calcula sola con las órdenes, fichas y costos. Para que sean exactos: cargá las horas de máquina parada en las fichas, las horas de operación y el valor de reposición en la ficha de cada equipo{p === "jefe" ? ", y la facturación mensual en la misma pantalla" : ""}.</Q>}
         {(p === "jefe" || p === "direccion") && <Q q="¿Dónde están los informes?"><b>Menú → Informe mensual</b> y <b>Resumen para Dirección</b> (se imprimen o guardan en PDF), <b>Historial de modificaciones</b> y <b>Exportar datos</b> (Excel).</Q>}
         <Q q="Sin señal, ¿se pierde lo que cargo?">No. Queda guardado en el celular y se envía solo al volver la señal. Arriba se ve «Sin señal: N cargas pendientes».</Q>
         <Q q="¿Cómo recibo los avisos en el celular?"><b>Mi cuenta → Activar avisos en este celular</b>. En iPhone, primero agregá la app a la pantalla de inicio (Safari → Compartir → Agregar a inicio).</Q>

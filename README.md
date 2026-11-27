@@ -240,6 +240,32 @@ W-Main sigue funcionando hasta que decidas el cambio. La app nueva se instala **
 - **Informe de baja de un equipo**: al dar de baja un equipo (botón **Dar de baja** en su ficha) se pide la fecha, el destino, el **motivo detallado**, quién lo retira y el valor de venta o recupero. Se descarga solo un PDF con esos datos y el historial completo del equipo (órdenes, fallas, horas de parada, costo de mantenimiento y movimientos). La ficha del equipo muestra la baja con su motivo y el informe se vuelve a bajar desde ahí o desde **Movimientos → Historial → Bajas**.
 - **Intervenciones externas** (menú): todos los casos en que un equipo **salió de planta para repararlo** (Reparación externa) o en que **un contratista trabajó en él** (ficha cargada por el jefe a nombre del contratista). Cada caso tiene su **Informe PDF** (taller o contratista, fechas, días fuera, costo, remito, garantía, fotos y firmas) y el listado se filtra por empresa, tipo y fechas y se exporta a Excel.
 
+## 12 bis. Indicadores de mantenimiento
+
+**Menú → Indicadores** (jefe, encargado y dirección) muestra los 8 indicadores clásicos de la gestión del mantenimiento, para el período y la empresa que se elijan, con su referencia y cómo se calcula cada uno:
+
+| # | Indicador | Cálculo | Referencia |
+|---|---|---|---|
+| 1 | **MTBF** (tiempo medio entre fallas) | (horas de operación − horas de parada) ÷ fallas, por equipo | Cuanto más alto, mejor |
+| 2 | **MTTR** (tiempo medio de reparación) | horas de parada ÷ fallas | Cuanto más bajo, mejor |
+| 3 | **Disponibilidad** | MTBF ÷ (MTBF + MTTR) | Más de 90 % |
+| 4 | **Confiabilidad** | e^(−t ÷ MTBF), con t = 168 h (configurable) | Siempre ligada a un período |
+| 5 | **Backlog** | horas de trabajo pendientes ÷ horas por día del equipo de mantenimiento | Mirar la curva de 6 meses |
+| 6 | **CMF** (costo sobre facturación) | costo de mantenimiento ÷ facturación | ~4 % promedio de la industria |
+| 7 | **CPMV** (costo sobre valor de reposición) | costo de los últimos 12 meses ÷ valor de reposición, por equipo | Hasta 6 % por año |
+| 8 | **Distribución por tipo** | % de órdenes correctivas, preventivas y de mejora | Correctivo hasta 20 % |
+
+**Se calculan solos** con lo que ya se carga en la app: una *falla* es una orden correctiva con máquina parada; las horas de parada son las de las fichas (si no se cargaron, se estiman con las fechas del reporte y de la orden); los costos son la mano de obra (horas × valor hora), los repuestos y servicios de las órdenes y las reparaciones externas.
+
+**A mano** solo va lo que la app no puede saber, y la pantalla avisa qué falta:
+- **Horas de operación por semana** de cada equipo (en *Editar ficha*; si no, el valor general, 40 h).
+- **Valor de reposición** de cada equipo (en *Editar ficha*), para el CPMV.
+- **Horas estimadas** de cada orden (al crearla o en *Editar / asignar*), para el backlog; si no, se usa el promedio real de las órdenes del mismo tipo.
+- **Facturación mensual** de cada empresa (en la misma pantalla; la carga el jefe y la ve también dirección), para el CMF.
+- **Parámetros** (jefe): horas de operación generales, horas por día de cada técnico, período de la confiabilidad, valor hora del técnico.
+
+La ficha de cada equipo muestra su disponibilidad, fallas, MTBF, MTTR y CPMV de los últimos 12 meses. Para usarlo hay que correr la migración `20261127000100_indicadores.sql` (o `instalar.sql` entero).
+
 ## 13. Registro de cambios
 
 Muestra por defecto los cambios de las **órdenes de trabajo** (altas, modificaciones, cambios de estado y cierres). Con el filtro se ven equipos y movimientos, compras, usuarios o configuración. Los **ingresos a la app** quedan guardados aparte (filtro «Ingresos a la app») y no se mezclan con el resto.
@@ -265,7 +291,7 @@ Supabase local: `npx supabase@2.58.5 init`, copiar `supabase/migrations/*` a la 
 
 | Prueba | Comando (con `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DB_URL` definidos) |
 |---|---|
-| Permisos de cada perfil (199 casos) | `npm run test:permisos` (base recién reseteada) |
+| Permisos de cada perfil (217 casos) | `npm run test:permisos` (base recién reseteada) |
 | Función de avisos | `SERVICE_ROLE_KEY=… npm run test:avisos` (después de la de permisos) |
 | Datos de ejemplo | `npm run test:ejemplo` (base recién reseteada) |
 | Recorrido completo en el navegador | `APP_URL=http://localhost:5173/ npm run test:e2e [carpeta-capturas]` (base recién reseteada y `npm run dev` andando) |

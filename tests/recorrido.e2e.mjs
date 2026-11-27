@@ -284,6 +284,7 @@ prueba("la ficha lista sus movimientos (préstamo y baja)", (await jefe.$$("tabl
 prueba("la ficha muestra la baja con su motivo", /Dado de baja el/.test(await jefe.textContent("main")) && /motor de traccion quemado/.test(await jefe.textContent("main")));
 prueba("y el informe de baja se puede volver a bajar desde la ficha", !!(await jefe.$("button:has-text('Informe de baja (PDF)')")));
 await jefe.goto(APP + "movimientos"); await jefe.click("button[role=tab]:has-text('Historial')"); await jefe.selectOption("select[aria-label='Tipo de movimiento']", "baja");
+await jefe.waitForFunction(() => document.querySelectorAll("main table tbody tr").length === 1 && !!document.querySelector("main table tbody tr button"), null, { timeout: 8000 }).catch(() => {});
 prueba("Movimientos → Historial filtra las bajas, con su informe", (await jefe.$$("main table tbody tr")).length === 1 && !!(await jefe.$("tr:has-text('LIM-APL-001') button:has-text('Informe PDF')")));
 await foto(jefe, "31-ficha-baja");
 await op.goto(APP + "e/LIM-APL-001"); await op.waitForSelector(".op h1");
@@ -543,6 +544,47 @@ await yo2.goto(APP + "ayuda"); await yo2.waitForSelector("h1:has-text('¿Dónde 
 prueba("«¿Dónde está cada cosa?»", (await yo2.$$("details.ayuda")).length >= 8);
 await yo2.goto(APP + "#INY-INY-001"); await yo2.waitForURL(/\/equipos\/[0-9a-f-]{36}/, { timeout: 15000 }).catch(() => {});
 prueba("una etiqueta vieja de W-Main (dirección#código) abre el equipo en la app nueva", yo2.url().endsWith("/equipos/" + idIny), yo2.url());
+
+console.log("Indicadores de mantenimiento");
+await yo2.goto(APP + "indicadores"); await yo2.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
+prueba("están los 8 indicadores del artículo", (await yo2.$$(".kpi.ind")).length === 8);
+const textoInd = await yo2.textContent("main");
+prueba("con sus nombres y referencias", ["MTBF", "MTTR", "Disponibilidad", "Confiabilidad", "Backlog", "CMF", "CPMV", "Distribución por tipo", "más de 90 %", "hasta 20 %"].every((x) => textoInd.includes(x)));
+prueba("la falla con máquina parada cuenta para el MTBF y el MTTR", !/Sin fallas/.test(await yo2.textContent(".kpi.ind[data-ind='1'] .v")) && /h$/.test((await yo2.textContent(".kpi.ind[data-ind='2'] .v")).trim()));
+prueba("la tabla por equipo muestra INY-INY-001 con su disponibilidad", /INY-INY-001/.test(await yo2.textContent(".tabla-ind")) && /%/.test(await yo2.textContent(".tabla-ind tbody tr:first-child")));
+prueba("avisa qué datos faltan para que sean exactos", /sin valor de reposición/.test(await yo2.textContent("main")) && /Falta la facturación/.test(await yo2.textContent("main")));
+await foto(yo2, "70-indicadores");
+const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const ahora = new Date(), mesTxt = MES[ahora.getMonth()] + " " + ahora.getFullYear(), mesIso = ahora.getFullYear() + "-" + String(ahora.getMonth() + 1).padStart(2, "0") + "-01";
+await yo2.fill(`input[aria-label="Facturación INY ${mesTxt}"]`, "5.000.000");
+await yo2.click("button:has-text('Guardar facturación')");
+prueba("el jefe carga la facturación del mes", await aviso(yo2, /Facturación guardada/) && sql(`select monto::int from facturacion f join empresas e on e.id = f.empresa_id where e.sigla = 'INY' and mes = '${mesIso}'`) === "5000000");
+await yo2.selectOption("select[aria-label=Empresa]", { label: (await yo2.$eval("select[aria-label=Empresa] option:nth-child(2)", (o) => o.textContent)) });
+await yo2.waitForFunction(() => /%/.test(document.querySelector(".kpi.ind[data-ind='6'] .v")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
+prueba("y el CMF se calcula (costo ÷ facturación)", /%/.test(await yo2.textContent(".kpi.ind[data-ind='6'] .v")), await yo2.textContent(".kpi.ind[data-ind='6']"));
+await yo2.selectOption("select[aria-label=Empresa]", "");
+await yo2.fill("input[name=kpi_horas_semana]", "90"); await yo2.click("button:has-text('Guardar parámetros')");
+prueba("el jefe cambia las horas de operación generales", await aviso(yo2, /Parámetros guardados/) && sql("select valor from config where clave = 'kpi_horas_semana'") === "90");
+await yo2.goto(APP + `equipos/${idIny}/editar`); await yo2.waitForSelector("input[name=valor_reposicion]");
+await yo2.fill("input[name=valor_reposicion]", "25.000.000"); await yo2.fill("input[name=horas_semana]", "120");
+await yo2.click("button[type=submit]:has-text('Guardar ficha')");
+prueba("en la ficha del equipo se cargan sus horas de operación y su valor de reposición", await aviso(yo2, /Ficha guardada/)
+  && sql(`select horas_semana::int || '|' || valor_reposicion::bigint from equipos where id = '${idIny}'`) === "120|25000000");
+await yo2.waitForSelector(".ind-equipo", { timeout: 8000 }).catch(() => {});
+prueba("la ficha muestra sus indicadores de los últimos 12 meses", /Disponibilidad/.test(await yo2.textContent(".ind-equipo")) && /CPMV/.test(await yo2.textContent(".ind-equipo")));
+const otAbierta = sql("select id from ordenes where estado in ('abierta','asignada','en_curso','esperando_repuesto') order by numero limit 1");
+await yo2.goto(APP + "ordenes/" + otAbierta); await yo2.click("button:has-text('Editar / asignar')");
+await yo2.fill(".ventana input[name=horas_estimadas]", "6,5"); await yo2.click(".ventana button[type=submit]");
+prueba("cada orden puede llevar sus horas estimadas (para el backlog)", await aviso(yo2, /Orden guardada/) && sql(`select horas_estimadas from ordenes where id = '${otAbierta}'`) === "6.50");
+await enc.goto(APP + "indicadores"); await enc.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
+prueba("el encargado ve los indicadores, sin la facturación", (await enc.$$(".kpi.ind")).length === 7 && !(await enc.$("button:has-text('Guardar facturación')")) && !(await enc.$("button:has-text('Guardar parámetros')")));
+await dir.goto(APP + "indicadores"); await dir.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
+prueba("dirección ve los 8 y la facturación, sin poder cambiarla", (await dir.$$(".kpi.ind")).length === 8 && /Facturación mensual/.test(await dir.textContent("main")) && !(await dir.$("button:has-text('Guardar facturación')")));
+await tec.goto(APP + "indicadores"); await tec.waitForSelector("main h1");
+prueba("el técnico no entra a los indicadores", !(await tec.$("h1:has-text('Indicadores de mantenimiento')")));
+await cel.goto(APP + "indicadores"); await cel.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
+prueba("en el celular entra sin correrse de costado", await cel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await foto(cel, "71-indicadores-celular");
 
 console.log(`\n${ok} correctas, ${mal} con problemas, ${errores.length} errores de página`);
 await b.close();

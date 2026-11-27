@@ -23,7 +23,8 @@ function Editar({ o }: { o: TOrden }) {
   const e = d.equipo(o.equipo_id);
   return (
     <Ventana titulo={"Editar " + tema.t("orden_abrev") + "-" + num4(o.numero)} onSubmit={async (v) => {
-      await actualizar("ordenes", o.id, { titulo: v.titulo, descripcion: v.descripcion || null, tipo: v.tipo, vence: v.vence || null, asignado_a: v.asignado || null, contratista_id: await proveedorDe(v, "contratista", d) });
+      await actualizar("ordenes", o.id, { titulo: v.titulo, descripcion: v.descripcion || null, tipo: v.tipo, vence: v.vence || null, asignado_a: v.asignado || null, contratista_id: await proveedorDe(v, "contratista", d),
+        horas_estimadas: v.horas_estimadas ? Number(v.horas_estimadas.replace(",", ".")) : null });
       await d.recargar("ordenes"); avisar("Orden guardada");
     }}>
       <Campo label="Título"><input type="text" name="titulo" required defaultValue={o.titulo} /></Campo>
@@ -31,6 +32,7 @@ function Editar({ o }: { o: TOrden }) {
       <div className="fila">
         <Campo label="Tipo"><select name="tipo" defaultValue={o.tipo}><option value="correctiva">Correctiva</option><option value="preventiva">Preventiva</option><option value="mejora">Mejora</option></select></Campo>
         <Campo label="Vence"><input type="date" name="vence" defaultValue={o.vence || ""} /></Campo>
+        <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" defaultValue={o.horas_estimadas != null ? String(o.horas_estimadas).replace(".", ",") : ""} /></Campo>
       </div>
       <Campo label="Asignada a"><select name="asignado" defaultValue={o.asignado_a || ""}><option value="">Sin asignar</option>{tecnicosPara(d, e).map((u) => <option key={u.id} value={u.id}>{u.nombre} · {tema.t(u.perfil)}</option>)}</select></Campo>
       <ProveedorCampo name="contratista" label={tema.t("contratista")} valor={o.contratista_id} />
@@ -163,6 +165,7 @@ export function Orden() {
             <dt className="suave">Asignada a</dt><dd style={{ margin: 0 }}>{d.usuarioDe(o.asignado_a)?.nombre || d.proveedores.find((x) => x.id === o.contratista_id)?.nombre || "Sin asignar"}</dd>
             <dt className="suave">Creada</dt><dd style={{ margin: 0 }}>{fdt(o.creado_en)} · {d.usuarioDe(o.creado_por)?.nombre}</dd>
             {o.vence && <><dt className="suave">Vence</dt><dd style={{ margin: 0 }}>{fd(o.vence)}</dd></>}
+            {o.horas_estimadas != null && <><dt className="suave">Horas estimadas</dt><dd style={{ margin: 0 }}>{String(o.horas_estimadas).replace(".", ",")} h</dd></>}
             {o.terminada_en && <><dt className="suave">Terminada</dt><dd style={{ margin: 0 }}>{fdt(o.terminada_en)}</dd></>}
             {o.cerrada_en && <><dt className="suave">Cerrada</dt><dd style={{ margin: 0 }}>{fdt(o.cerrada_en)}</dd></>}
             {o.motivo_anulacion && <><dt className="suave">Anulada</dt><dd style={{ margin: 0 }}>{o.motivo_anulacion}</dd></>}

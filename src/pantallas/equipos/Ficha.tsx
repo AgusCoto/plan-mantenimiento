@@ -20,6 +20,7 @@ import { subirDocumento, subirFotosEquipo } from "../../comun/documentos";
 import { FormPreventivo, ListaPrev } from "../preventivos/Preventivos";
 import { estadoPrev } from "../preventivos/comun";
 import { ESTADOS_MOV } from "../movimientos/Movimientos";
+import { IndicadoresEquipo } from "../indicadores/Indicadores";
 import type { Documento, Equipo } from "../../datos/tipos";
 
 export const CATEGORIAS: Record<string, string> = { chapa: "Foto de la chapa", foto: "Foto", manual: "Manual del fabricante", plano: "Plano eléctrico", plc: "Programa de PLC", bloqueo: "Bloqueo y etiquetado", configuracion: "Foto de configuración", otro: "Otro" };
@@ -150,6 +151,8 @@ export function Ficha() {
             {e.horometro != null && <><dt>{tema.t("horometro")}</dt><dd>{nf.format(e.horometro)} h <span className="chico suave">({fd(e.horometro_fecha)})</span></dd></>}
             {verDocs && <><dt>Manuales</dt><dd>{manuales.length ? manuales.map((m, i) => <span key={m.id}>{i > 0 && " · "}<AbrirDoc doc={m} /></span>)
               : <span className="suave">{perfil === "jefe" ? "Ninguno cargado: tocá «Cargar manual»" : "Ninguno cargado"}</span>}</dd></>}
+            {["jefe", "encargado", "direccion"].includes(perfil) && <><dt>Indicadores (12 meses)</dt><dd className="ind-equipo"><IndicadoresEquipo e={e} /></dd></>}
+            {e.valor_reposicion != null && perfil === "jefe" && <><dt>Valor de reposición</dt><dd>{pesos(Number(e.valor_reposicion))}</dd></>}
             <dt>Alta</dt><dd>{fd(e.creado_en)}{d.usuarioDe(e.creado_por) ? " · " + d.usuarioDe(e.creado_por)!.nombre : ""}</dd>
           </dl>
         </div>

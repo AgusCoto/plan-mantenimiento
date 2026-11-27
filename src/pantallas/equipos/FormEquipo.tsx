@@ -53,6 +53,8 @@ export function FormEquipo() {
         nombre: v("nombre"), marca: v("marca") || null, modelo: v("modelo") || null, serie: v("serie") || null, potencia: v("potencia") || null,
         tension: v("tension") || null, proveedor_id: await proveedorDe(valoresForm(f), "proveedor", d), planos: v("planos") || null, criticidad: v("criticidad") || "media",
         notas: v("notas") || null, campos: valores,
+        horas_semana: v("horas_semana") ? Number(v("horas_semana").replace(",", ".")) : null,
+        valor_reposicion: v("valor_reposicion") ? Number(v("valor_reposicion").replace(/\./g, "").replace(",", ".")) : null,
       };
       let eq: Equipo;
       if (e) eq = await actualizar("equipos", e.id, fila) as Equipo;
@@ -118,6 +120,10 @@ export function FormEquipo() {
           <div className="fila">
             <ProveedorCampo name="proveedor" label={tema.t("proveedor")} valor={e?.proveedor_id} vacio="Sin indicar" />
             <Campo label="Planos" ayuda="Dónde están o un enlace"><input type="text" name="planos" defaultValue={e?.planos || ""} /></Campo>
+          </div>
+          <div className="fila">
+            <Campo label="Horas de operación por semana" ayuda={`Para los indicadores (disponibilidad, MTBF). Vacío: ${d.conf("kpi_horas_semana", 40)} h, el valor general`}><input type="text" name="horas_semana" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Horas por semana, de 0 a 168" defaultValue={e?.horas_semana != null ? String(e.horas_semana).replace(".", ",") : ""} placeholder={"Ej.: 45 (un turno) · 168 (todo el día)"} /></Campo>
+            <Campo label="Valor de reposición ($)" ayuda="Cuánto costaría comprarlo nuevo. Para el indicador de costo sobre valor de reposición"><input type="text" name="valor_reposicion" inputMode="decimal" pattern="[0-9.]+(,[0-9]{1,2})?" title="Un monto, por ejemplo 2.500.000" defaultValue={e?.valor_reposicion != null ? String(e.valor_reposicion).replace(".", ",") : ""} placeholder="Ej.: 2.500.000" /></Campo>
           </div>
           {campos.length > 0 && <div className="fila">{campos.map((c) => <CampoPropio key={c.clave} c={c} valor={e?.campos?.[c.clave]} />)}</div>}
           <Campo label="Notas"><textarea name="notas" defaultValue={e?.notas || ""} style={{ minHeight: 60 }} /></Campo>

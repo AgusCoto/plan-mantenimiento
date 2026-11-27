@@ -3,6 +3,7 @@ const P: Record<string, string> = {
   inicio: "M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5",
   calendario: "M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8.5 15.5l2 2 4-4",
   libro: "M5 4h11a3 3 0 0 1 3 3v14H8a3 3 0 0 1-3-3zM5 18a3 3 0 0 1 3-3h11",
+  pulso: "M3 12h4l3-7 4 14 3-7h4",
   grafico: "M4 20h16M7 16v-5M11 16V7M15 16v-8M19 16v-3",
   tablero: "M3 4h18v12H3zM8 20h8M12 16v4M7 12l3-3 2 2 4-4",
   reloj: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
