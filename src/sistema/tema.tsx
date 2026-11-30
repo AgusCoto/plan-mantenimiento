@@ -1,7 +1,7 @@
 // Aplica el tema activo en vivo: lo lee de la base (también sin sesión, para la pantalla de ingreso),
 // lo guarda en caché para que la app se vea bien sin señal y escucha los cambios por Realtime.
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { sb } from "../datos/supabase";
+import { sb, configurado } from "../datos/supabase";
 import { FABRICA, aplicar, cargarFuentes, completar, variables, type AreaId, type Modo, type Perfil, type Tokens } from "./tokens";
 import { termino, type Termino } from "./vocabulario";
 
@@ -43,6 +43,8 @@ export function TemaProvider({ children }: { children: ReactNode }) {
 
   // Tema activo + cambios en vivo
   useEffect(() => {
+    // Sin los datos de Supabase (publicación mal configurada) no se conecta: la app muestra el aviso
+    if (!configurado) return;
     let vivo = true;
     sb().from("temas").select("version,tokens").eq("activo", true).maybeSingle().then(({ data }) => {
       if (!vivo || !data) return;
