@@ -12,6 +12,7 @@ import { hace } from "../comun/formato";
 import type { Perfil } from "../sistema/tokens";
 import { InicioOperario } from "./operario/InicioOperario";
 import { ListaPrev, TarjetasPrev, useResumenPrev } from "./preventivos/Preventivos";
+import { AlertasGestion } from "./InicioGestion";
 
 export interface Tarjeta { id: string; titulo: string; perfiles: Perfil[]; Vista: () => JSX.Element }
 export type Orden = { id: string; visible: boolean }[];
@@ -80,6 +81,7 @@ function PreventivosInicio() {
 
 export const TARJETAS: Tarjeta[] = [
   { id: "pendientes", titulo: "Pendientes", perfiles: ["jefe", "encargado", "direccion"], Vista: Pendientes },
+  { id: "gestion", titulo: "Para anticiparse", perfiles: ["jefe", "encargado", "tecnico", "direccion"], Vista: AlertasGestion },
   { id: "mis_ordenes", titulo: "Mis órdenes", perfiles: ["tecnico", "encargado", "jefe"], Vista: MisOrdenes },
   { id: "reportes_nuevos", titulo: "Reportes nuevos", perfiles: ["jefe", "encargado", "tecnico", "direccion"], Vista: ReportesNuevos },
   { id: "equipos_parados", titulo: "Equipos parados o en reparación", perfiles: ["jefe", "encargado", "tecnico", "direccion"], Vista: Parados },
@@ -92,7 +94,8 @@ export const tarjetasDe = (p: Perfil): Orden => TARJETAS.filter((t) => t.perfile
 /** Combina: preferencia del usuario > valor del jefe para el perfil > fábrica (y suma tarjetas nuevas al final) */
 export function combinarOrden(p: Perfil, delJefe: Orden | undefined, propio: Orden | null | undefined): Orden {
   const base = (propio && propio.length ? propio : delJefe && delJefe.length ? delJefe : tarjetasDe(p)).filter((x) => TARJETAS.some((t) => t.id === x.id && t.perfiles.includes(p)));
-  for (const t of tarjetasDe(p)) if (!base.some((b) => b.id === t.id)) base.push({ id: t.id, visible: false });
+  // Las tarjetas nuevas aparecen visibles (salvo las que todavía no están disponibles)
+  for (const t of tarjetasDe(p)) if (!base.some((b) => b.id === t.id)) base.push(t);
   return base;
 }
 

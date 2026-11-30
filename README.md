@@ -30,6 +30,8 @@ Tecnología: React + Vite + TypeScript · Supabase (Postgres, Auth, Storage, Edg
 10. [Datos de ejemplo](#10-datos-de-ejemplo)
 11. [Pasar de W-Main a la app nueva](#11-pasar-de-w-main-a-la-app-nueva)
 12. [Remito interno e intervenciones externas](#12-remito-interno-e-intervenciones-externas)
+    - [Indicadores de mantenimiento](#12-bis-indicadores-de-mantenimiento)
+    - [Gestión del mantenimiento: anticiparse a las fallas](#12-ter-gestión-del-mantenimiento-anticiparse-a-las-fallas)
 13. [Registro de cambios](#13-registro-de-cambios)
 14. [Exportar y respaldar](#14-exportar-y-respaldar)
 15. [Desarrollo y pruebas](#15-desarrollo-y-pruebas)
@@ -266,6 +268,25 @@ W-Main sigue funcionando hasta que decidas el cambio. La app nueva se instala **
 
 La ficha de cada equipo muestra su disponibilidad, fallas, MTBF, MTTR y CPMV de los últimos 12 meses. Para usarlo hay que correr la migración `20261127000100_indicadores.sql` (o `instalar.sql` entero).
 
+## 12 ter. Gestión del mantenimiento: anticiparse a las fallas
+
+Para correrlo hay que aplicar la migración `20261130000100_gestion.sql` (o `instalar.sql` entero). Mientras no se corra, la app sigue andando como antes y las pantallas nuevas no aparecen en el menú.
+
+| Qué | Dónde | Quién |
+|---|---|---|
+| **Checklists con mediciones**: cada tarea preventiva tiene pasos para tildar (bien / con problema) o medir con su rango aceptable. Se completan en la ficha de cierre. Lo que sale de rango **crea sola una orden correctiva** y avisa. | Preventivos → tarea → *Checklist*; la orden muestra los resultados | El jefe arma; el técnico completa |
+| **Órdenes preventivas automáticas**: cada mañana, cuando una tarea pasa a «próxima», se genera su orden (con checklist, horas estimadas, técnico y kit). También con **Generar ahora**. Se apaga y se prende en Preventivos. | Preventivos | Solo la tarea diaria, el jefe o el encargado |
+| **Programación semanal**: grilla por técnico y día con horas asignadas contra disponibles (en rojo si se pasa). **Programar automáticamente** reparte lo urgente primero y junta en el mismo día las órdenes del mismo equipo. | Menú → Programación semanal | Jefe y encargado programan; el técnico ve *Mi semana* |
+| **Stock de repuestos**: mínimo, punto de pedido, reservado para los kits de las órdenes abiertas, ingresos, conteos y movimientos. En la orden, **Usar del stock** descuenta y suma el costo a la orden (y **Devolver** lo resta). Al llegar al punto de pedido avisa; **Pedir** genera el pedido de compra y al recibirlo entra solo al stock. | Menú → Stock de repuestos | Jefe y encargado cargan; técnico usa en sus órdenes; dirección ve |
+| **Aprender de las fallas**: aviso de **falla repetida** (3 correctivas en 90 días, configurable), **Pareto** de equipos y causas, **análisis de causa raíz con los 5 porqués**, y en la ficha de cierre de cada correctiva **«¿se podía prevenir?»**: si sí, el jefe recibe la sugerencia de sumar una tarea preventiva. | Menú → Análisis de fallas | Jefe y encargado; dirección ve |
+| **Checklist de inicio de turno** del operario, por tipo de equipo (limpieza, ruidos, pérdidas, niveles) y **lectura del horómetro**. Lo que tiene problema le llega a mantenimiento como reporte de falla. Funciona sin señal. | Al escanear la etiqueta: «¿Empezás el turno?» | Todos; el jefe lo arma en *Plantillas por tipo* |
+| **Plantillas por tipo de equipo**: el plan de un tipo (por ejemplo, compresores) se arma una vez y se aplica a todos; los equipos nuevos lo reciben solos; *Actualizar las tareas* pasa los cambios. | Preventivos → Plantillas por tipo | Jefe |
+| **Vencimientos legales y de seguridad**: matafuegos, puesta a tierra (Res. SRT 900/15), recipientes a presión, ascensores, habilitaciones, garantías, seguros. Aviso previo y semanal, certificado cargado y renovación con el próximo vencimiento calculado. | Menú → Vencimientos legales (y en la ficha del equipo) | Jefe carga; encargado y dirección ven |
+| **Bloqueo de energías** de cada equipo: qué se corta, dónde y cómo se verifica, y el EPP. Se muestra en cada orden y el técnico **confirma el bloqueo** al cargar la ficha. | Ficha del equipo → Bloqueo de energías | Jefe carga; el técnico confirma |
+| **Cumplimiento del preventivo** (9.º indicador): % de órdenes preventivas terminadas hasta su vencimiento. Meta: 90 %. | Menú → Indicadores | Jefe, encargado y dirección |
+
+El inicio suma la tarjeta **Para anticiparse** (programadas para hoy, fuera de rango, fallas repetidas, sugerencias, repuestos para pedir y vencimientos). Las mediciones, el stock y los vencimientos también salen en **Exportar datos**.
+
 ## 13. Registro de cambios
 
 Muestra por defecto los cambios de las **órdenes de trabajo** (altas, modificaciones, cambios de estado y cierres). Con el filtro se ven equipos y movimientos, compras, usuarios o configuración. Los **ingresos a la app** quedan guardados aparte (filtro «Ingresos a la app») y no se mezclan con el resto.
@@ -291,7 +312,7 @@ Supabase local: `npx supabase@2.58.5 init`, copiar `supabase/migrations/*` a la 
 
 | Prueba | Comando (con `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DB_URL` definidos) |
 |---|---|
-| Permisos de cada perfil (217 casos) | `npm run test:permisos` (base recién reseteada) |
+| Permisos de cada perfil (293 casos) | `npm run test:permisos` (base recién reseteada) |
 | Función de avisos | `SERVICE_ROLE_KEY=… npm run test:avisos` (después de la de permisos) |
 | Datos de ejemplo | `npm run test:ejemplo` (base recién reseteada) |
 | Recorrido completo en el navegador | `APP_URL=http://localhost:5173/ npm run test:e2e [carpeta-capturas]` (base recién reseteada y `npm run dev` andando) |

@@ -10,7 +10,7 @@ import { Campo, Codigo, avisar } from "../../comun/ui";
 import { fdt, nf, nf0, pesos } from "../../comun/formato";
 import { Ico } from "../../sistema/iconos";
 import type { Equipo } from "../../datos/tipos";
-import { backlog, costos, distribucion, horasSemana, indicadoresEquipo, periodo, type IndEquipo } from "./calculo";
+import { backlog, costos, cumplimiento, distribucion, horasSemana, indicadoresEquipo, periodo, type IndEquipo } from "./calculo";
 
 type D = ReturnType<typeof useDatos>;
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -62,6 +62,7 @@ export function Indicadores() {
   const maxCurva = Math.max(...curva.map((c) => c.dias || 0), 0.1);
 
   const dist = distribucion(d, ordenes, p);
+  const cum = cumplimiento(ordenes, p);
   const totalDist = dist.correctiva.n + dist.preventiva.n + dist.mejora.n;
   const pc = totalDist ? dist.correctiva.n / totalDist : null, pp = totalDist ? dist.preventiva.n / totalDist : null;
 
@@ -125,6 +126,10 @@ export function Indicadores() {
           detalle={totalDist ? `Preventivo ${pct(pp, 0)} · mejoras ${pct(dist.mejora.n / totalDist, 0)} · ${totalDist} órdenes terminadas` : "Sin órdenes terminadas en el período"}
           referencia="Correctivo no planeado: hasta 20 %. Preventivo: suele estar entre 30 y 40 %."
           formula={<>Porcentaje de las órdenes terminadas en el período según su tipo (correctiva, preventiva, mejora). Abajo también en horas trabajadas.</>} />
+        <Tarjeta n={9} titulo="Cumplimiento del preventivo" valor={pct(cum.pct, 0)} c={cum.pct == null ? "" : cum.pct >= 0.9 ? "ok" : cum.pct >= 0.75 ? "alerta" : "critico"}
+          detalle={cum.total ? `${cum.aTiempo} de ${cum.total} a tiempo · ${cum.tarde} tarde · ${cum.pendientes} sin hacer` : "Sin órdenes preventivas que vencieran en el período"}
+          referencia="Meta: 90 % o más. Es el que mejor muestra si el plan se cumple: sin preventivo a tiempo, vuelven las correctivas."
+          formula={<>Órdenes preventivas que vencían en el período y se terminaron hasta su fecha de vencimiento ÷ todas las que vencían en el período (sin contar las anuladas ni las que todavía no vencieron).</>} />
       </div>
 
       <section className="panel">

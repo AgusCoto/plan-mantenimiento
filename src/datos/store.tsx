@@ -11,24 +11,31 @@ export const VACIO: Datos = {
   empresas: [], usuarios: [], usuario_empresas: [], areas: [], tipos_equipo: [], listas: [], config: [], proveedores: [], equipos: [],
   equipo_alias: [], documentos: [], movimientos_equipo: [], reportes_falla: [], ordenes: [], fichas: [], costos_orden: [],
   pedidos_compra: [], adjuntos: [], registro_cambios: [], temas: [], avisos: [], preventivos: [], facturacion: [],
+  mediciones: [], repuestos: [], movimientos_stock: [], analisis_falla: [], plantillas_preventivo: [], vencimientos: [],
 };
+/** Tablas de migraciones que pueden no estar corridas todavía en la base: si faltan, la app sigue sin ellas. */
+const OPCIONALES = new Set<Tabla>(["facturacion", "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos"]);
+/** Mediciones: solo las recientes (las del operario, de los últimos días; el historial completo queda en la base). */
+const DIAS_MEDICIONES: Partial<Record<Perfil, number>> = { operario: 3 };
 const ORDEN: Partial<Record<Tabla, [string, boolean]>> = {
   empresas: ["orden", true], areas: ["orden", true], tipos_equipo: ["orden", true], listas: ["orden", true], equipos: ["codigo", true],
   ordenes: ["numero", false], pedidos_compra: ["numero", false], reportes_falla: ["hecho_en", false], fichas: ["hecho_en", true],
   movimientos_equipo: ["creado_en", false], registro_cambios: ["id", false], temas: ["version", false], usuarios: ["nombre", true],
+  mediciones: ["hecho_en", false], movimientos_stock: ["hecho_en", false], repuestos: ["nombre", true], vencimientos: ["vence", true],
 };
 const CLAVE: Partial<Record<Tabla, string>> = { tipos_equipo: "sigla", config: "clave", equipo_alias: "alias", usuario_empresas: "usuario_id", listas: "lista", temas: "id" };
 
 export function tablasDe(p: Perfil): Tabla[] {
   const comunes: Tabla[] = ["empresas", "usuarios", "usuario_empresas", "areas", "tipos_equipo", "listas", "config", "equipos", "equipo_alias", "reportes_falla", "adjuntos"];
-  if (p === "operario") return comunes;
-  const gestion: Tabla[] = [...comunes, "avisos", "preventivos", "proveedores", "movimientos_equipo", "ordenes", "fichas", "costos_orden", "pedidos_compra"];
+  if (p === "operario") return [...comunes, "mediciones"];
+  const gestion: Tabla[] = [...comunes, "avisos", "preventivos", "proveedores", "movimientos_equipo", "ordenes", "fichas", "costos_orden", "pedidos_compra",
+    "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos"];
   if (p === "direccion") return [...gestion, "registro_cambios", "facturacion"];
   if (p === "jefe") return [...gestion, "documentos", "registro_cambios", "temas", "facturacion"];
   return [...gestion, "documentos"];
 }
 
-async function traer(t: Tabla) {
+async function traer(t: Tabla, perfil: Perfil) {
   if (t === "registro_cambios" || t === "avisos") {
     // Los ingresos (inicios de sesión) no se cargan: se consultan aparte en el registro, si se piden
     let q = sb().from(t).select("*");
@@ -40,9 +47,11 @@ async function traer(t: Tabla) {
   const filas: unknown[] = [];
   const [col, asc] = ORDEN[t] || [CLAVE[t] || "id", true];
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await sb().from(t).select("*").order(col, { ascending: asc }).range(desde, desde + 999);
+    let q = sb().from(t).select("*");
+    if (t === "mediciones") q = q.gte("hecho_en", new Date(Date.now() - (DIAS_MEDICIONES[perfil] ?? 400) * 864e5).toISOString());
+    const { data, error } = await q.order(col, { ascending: asc }).range(desde, desde + 999);
     // Tabla de una migración que todavía no se corrió en la base: se sigue sin ella
-    if (error && t === "facturacion" && /PGRST205|42P01|does not exist|Could not find the table/i.test(`${error.code} ${error.message}`)) return [];
+    if (error && OPCIONALES.has(t) && /PGRST205|42P01|does not exist|Could not find the table/i.test(`${error.code} ${error.message}`)) return [];
     if (error) throw error;
     filas.push(...(data || []));
     if (!data || data.length < 1000) break;
@@ -78,7 +87,7 @@ export function DatosProvider({ perfil, usuarioId, children }: { perfil: Perfil;
 
   const recargar = useCallback(async (...ts: Tabla[]) => {
     const lista = ts.length ? ts.filter((t) => tablas.includes(t)) : tablas;
-    const res = await Promise.allSettled(lista.map((t) => traer(t)));
+    const res = await Promise.allSettled(lista.map((t) => traer(t, perfil)));
     const nuevos: Partial<Datos> = {};
     res.forEach((r, i) => { if (r.status === "fulfilled") (nuevos as Record<string, unknown[]>)[lista[i]] = r.value; });
     if (Object.keys(nuevos).length) {
@@ -88,7 +97,7 @@ export function DatosProvider({ perfil, usuarioId, children }: { perfil: Perfil;
     const fallo = res.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
     if (fallo && !ts.length) setError(String(fallo.reason?.message || fallo.reason));
     else if (!fallo) setError(null);
-  }, [tablas, usuarioId]);
+  }, [tablas, usuarioId, perfil]);
 
   useEffect(() => {
     let vivo = true;

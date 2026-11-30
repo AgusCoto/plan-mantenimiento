@@ -184,6 +184,7 @@ prueba("el técnico carga una ficha de trabajo", /Desarme del cilindro/.test(awa
 await tec.click("a:has-text('Ficha de cierre')"); await tec.waitForSelector("canvas.firma");
 await tec.fill("textarea[name=trabajo]", "Cambio de sellos y prueba en vacío"); await tec.fill("input[name=horas]", "1,5"); await tec.fill("input[name=horas_parada]", "4");
 await tec.selectOption("select[name=causa]", "desgaste");
+await tec.selectOption("select[name=prevenible]", "no");
 await tec.setInputFiles(".captura:has-text('después') input[accept='image/*'][multiple]", { name: "despues.png", mimeType: "image/png", buffer: png });
 await tec.fill("input[name=supervisor]", "Carla Méndez");
 await tec.click("button:has-text('Terminar la orden')");
@@ -547,7 +548,7 @@ prueba("una etiqueta vieja de W-Main (dirección#código) abre el equipo en la a
 
 console.log("Indicadores de mantenimiento");
 await yo2.goto(APP + "indicadores"); await yo2.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
-prueba("están los 8 indicadores del artículo", (await yo2.$$(".kpi.ind")).length === 8);
+prueba("están los 8 indicadores del artículo y el cumplimiento del preventivo", (await yo2.$$(".kpi.ind")).length === 9);
 const textoInd = await yo2.textContent("main");
 prueba("con sus nombres y referencias", ["MTBF", "MTTR", "Disponibilidad", "Confiabilidad", "Backlog", "CMF", "CPMV", "Distribución por tipo", "más de 90 %", "hasta 20 %"].every((x) => textoInd.includes(x)));
 prueba("la falla con máquina parada cuenta para el MTBF y el MTTR", !/Sin fallas/.test(await yo2.textContent(".kpi.ind[data-ind='1'] .v")) && /h$/.test((await yo2.textContent(".kpi.ind[data-ind='2'] .v")).trim()));
@@ -577,14 +578,158 @@ await yo2.goto(APP + "ordenes/" + otAbierta); await yo2.click("button:has-text('
 await yo2.fill(".ventana input[name=horas_estimadas]", "6,5"); await yo2.click(".ventana button[type=submit]");
 prueba("cada orden puede llevar sus horas estimadas (para el backlog)", await aviso(yo2, /Orden guardada/) && sql(`select horas_estimadas from ordenes where id = '${otAbierta}'`) === "6.50");
 await enc.goto(APP + "indicadores"); await enc.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
-prueba("el encargado ve los indicadores, sin la facturación", (await enc.$$(".kpi.ind")).length === 7 && !(await enc.$("button:has-text('Guardar facturación')")) && !(await enc.$("button:has-text('Guardar parámetros')")));
+prueba("el encargado ve los indicadores, sin la facturación", (await enc.$$(".kpi.ind")).length === 8 && !(await enc.$("button:has-text('Guardar facturación')")) && !(await enc.$("button:has-text('Guardar parámetros')")));
 await dir.goto(APP + "indicadores"); await dir.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
-prueba("dirección ve los 8 y la facturación, sin poder cambiarla", (await dir.$$(".kpi.ind")).length === 8 && /Facturación mensual/.test(await dir.textContent("main")) && !(await dir.$("button:has-text('Guardar facturación')")));
+prueba("dirección ve los 9 y la facturación, sin poder cambiarla", (await dir.$$(".kpi.ind")).length === 9 && /Facturación mensual/.test(await dir.textContent("main")) && !(await dir.$("button:has-text('Guardar facturación')")));
 await tec.goto(APP + "indicadores"); await tec.waitForSelector("main h1");
 prueba("el técnico no entra a los indicadores", !(await tec.$("h1:has-text('Indicadores de mantenimiento')")));
 await cel.goto(APP + "indicadores"); await cel.waitForSelector("h1:has-text('Indicadores de mantenimiento')");
 prueba("en el celular entra sin correrse de costado", await cel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 await foto(cel, "71-indicadores-celular");
+
+console.log("Gestión: checklists, órdenes automáticas, stock, programación, fallas, turno, plantillas, vencimientos y bloqueo");
+const tecId = sql("select id from usuarios where usuario = 'tecnico'");
+sql(`insert into equipos (empresa_duena_id, empresa_ubicacion_id, tipo, nombre, criticidad, codigo, numero) values ('${emp.INY}', '${emp.INY}', 'COM', 'Compresor de prueba de gestión', 'media', 'x', 0)`);
+const idG = sql("select id from equipos where nombre = 'Compresor de prueba de gestión'"), codG = sql(`select codigo from equipos where id = '${idG}'`);
+await yo2.goto(APP + "equipos/" + idG); await yo2.waitForSelector("button:has-text('Cargar procedimiento')");
+await yo2.click("button:has-text('Cargar procedimiento')"); await yo2.fill(".ventana input[aria-label='Punto de corte 1']", "Tablero TG-3, llave Q5");
+await yo2.fill(".ventana input[aria-label='Verificación 1']", "Multímetro en bornes del motor"); await yo2.fill(".ventana input[name=epp]", "Guantes dieléctricos");
+await yo2.click(".ventana button[type=submit]");
+prueba("el jefe carga el procedimiento de bloqueo de energías del equipo", await aviso(yo2, /Procedimiento de bloqueo guardado/) && /TG-3/.test(sql(`select bloqueo::text from equipos where id = '${idG}'`)));
+await yo2.goto(APP + "preventivos"); await yo2.click(".encabezado button:has-text('Tarea')"); await yo2.waitForSelector(".ventana select[aria-label=Equipo]");
+await yo2.selectOption(".ventana select[aria-label=Equipo]", idG);
+await yo2.fill(".ventana input[name=titulo]", "Service mensual del compresor"); await yo2.fill(".ventana input[name=frecuencia]", "1");
+await yo2.fill(".ventana input[name=ultima_fecha]", "2026-01-05");
+await yo2.click(".ventana button:has-text('+ Punto para tildar')"); await yo2.fill(".ventana input[aria-label='Paso 1']", "Ajustar correas");
+await yo2.click(".ventana button:has-text('+ Medición')"); await yo2.fill(".ventana input[aria-label='Paso 2']", "Presión de aceite");
+await yo2.fill(".ventana input[aria-label='Unidad del paso 2']", "bar"); await yo2.fill(".ventana input[aria-label='Mínimo del paso 2']", "2"); await yo2.fill(".ventana input[aria-label='Máximo del paso 2']", "4");
+await yo2.selectOption(".ventana select[name=asignado]", tecId); await yo2.fill(".ventana input[name=horas_estimadas]", "1,5");
+await foto(yo2, "80-tarea-con-checklist");
+await yo2.click(".ventana button[type=submit]");
+const prevG = sql("select id from preventivos where titulo = 'Service mensual del compresor'");
+prueba("la tarea preventiva lleva su checklist (tildar y medir con rango) y sus horas", await aviso(yo2, /Tarea agregada/) && sql(`select jsonb_array_length(pasos) || '|' || horas_estimadas from preventivos where id = '${prevG}'`) === "2|1.50");
+await yo2.click("button:has-text('Generar ahora')");
+prueba("«Generar ahora» crea las órdenes de lo próximo y vencido", await aviso(yo2, /generada/) && sql(`select horas_estimadas || '|' || asignado_a from ordenes where preventivo_id = '${prevG}'`) === `1.50|${tecId}`);
+const otG = sql(`select id from ordenes where preventivo_id = '${prevG}'`);
+await tec.goto(APP + "ordenes/" + otG); await tec.waitForSelector(".aviso-bloqueo");
+prueba("la orden muestra el bloqueo de energías antes de empezar y el checklist pendiente", /TG-3/.test(await tec.textContent(".aviso-bloqueo")) && /Presión de aceite/.test(await tec.textContent(".checklist-orden")));
+await tec.goto(APP + `ordenes/${otG}/ficha?cierre=1`); await tec.waitForSelector(".checklist");
+await tec.fill("textarea[name=trabajo]", "Service completo"); await tec.selectOption("select[name=causa]", { index: 1 });
+await tec.click("button:has-text('Terminar la orden')");
+prueba("sin confirmar el bloqueo no deja cargar la ficha", await aviso(tec, /Confirmá que hiciste el bloqueo/));
+await tec.check("input[name=bloqueo]"); await tec.click("button:has-text('Terminar la orden')");
+prueba("sin completar el checklist tampoco", await aviso(tec, /Falta completar el checklist: Ajustar correas/));
+await tec.click("[role=group][aria-label='Ajustar correas'] button:has-text('Bien')");
+await tec.fill("input[aria-label='Valor de Presión de aceite']", "5,2");
+prueba("una medición fuera de rango se marca en el momento", /Fuera de rango/.test(await tec.textContent(".checklist li.mal")));
+await foto(tec, "81-checklist-celular");
+await tec.click("button:has-text('Terminar la orden')"); await tec.waitForURL(new RegExp(`/ordenes/${otG}$`), { timeout: 15000 }).catch(() => {});
+prueba("al terminar, se guardan las mediciones y la confirmación del bloqueo", sql(`select count(*) from mediciones where orden_id = '${otG}'`) === "2" && sql(`select bloqueo_verificado from fichas where orden_id = '${otG}' and es_cierre`) === "t");
+const otAl = sql(`select alarma_orden_id from mediciones where orden_id = '${otG}' and fuera_rango`);
+prueba("la presión fuera de rango generó sola una orden correctiva", sql(`select tipo || '|' || titulo from ordenes where id = '${otAl}'`) === "correctiva|Medición fuera de rango: Presión de aceite");
+prueba("y la tarea quedó al día", sql(`select ultima_fecha = current_date from preventivos where id = '${prevG}'`) === "t");
+
+await yo2.goto(APP + "stock"); await yo2.click(".encabezado button:has-text('Repuesto')"); await yo2.waitForSelector(".ventana input[name=nombre]");
+await yo2.fill(".ventana input[name=codigo]", "FIL-ACE"); await yo2.fill(".ventana input[name=nombre]", "Filtro de aceite del compresor");
+await yo2.fill(".ventana input[name=minimo]", "1"); await yo2.fill(".ventana input[name=punto_pedido]", "2"); await yo2.fill(".ventana input[name=inicial]", "3"); await yo2.fill(".ventana input[name=costo]", "18.500");
+await yo2.click(".ventana button[type=submit]");
+const repG = sql("select id from repuestos where codigo = 'FIL-ACE'");
+prueba("el jefe carga un repuesto con su stock inicial", await aviso(yo2, /Repuesto cargado/) && sql(`select stock::int || '|' || costo_unitario::int from repuestos where id = '${repG}'`) === "3|18500");
+await yo2.goto(APP + "ordenes/" + otAl); await yo2.click("button:has-text('Usar del stock')"); await yo2.waitForSelector(".ventana select[aria-label=Repuesto]");
+await yo2.selectOption(".ventana select[aria-label=Repuesto]", repG); await yo2.fill(".ventana input[name=cantidad]", "2"); await yo2.click(".ventana button[type=submit]");
+prueba("en la orden se usa del stock: se descuenta y suma el costo a la orden", await aviso(yo2, /descontado del stock/)
+  && sql(`select stock::int from repuestos where id = '${repG}'`) === "1" && sql(`select (cantidad * costo_unitario)::int from costos_orden where orden_id = '${otAl}'`) === "37000");
+await yo2.goto(APP + "stock"); await yo2.waitForSelector("tr[data-repuesto='FIL-ACE']");
+prueba("queda marcado para pedir", /Debajo del mínimo|Pedir/.test(await yo2.textContent("tr[data-repuesto='FIL-ACE']")));
+await yo2.click("tr[data-repuesto='FIL-ACE'] button:has-text('Pedir')"); await yo2.click(".ventana button[type=submit]");
+prueba("se pide la reposición con un toque (el del jefe queda aprobado)", await aviso(yo2, /Pedido de compra generado/) && sql(`select estado from pedidos_compra where repuesto_id = '${repG}'`) === "aprobado");
+await yo2.goto(APP + "compras"); await yo2.click("button[role=tab]:has-text('Aprobados')");
+await yo2.click("tr:has-text('Reposición de stock') button:has-text('Llegó')", { timeout: 8000 }).catch(() => {});
+await yo2.click(".ventana button[type=submit]").catch(() => {});
+await yo2.waitForTimeout(1500);
+prueba("al registrar que llegó, entra al stock", sql(`select stock::int from repuestos where id = '${repG}'`) === "4", sql(`select stock from repuestos where id = '${repG}'`));
+await foto(yo2, "82-stock");
+
+await yo2.goto(APP + "programacion"); await yo2.waitForSelector("h1:has-text('Programación semanal')");
+const sinProg = Number(sql("select count(*) from ordenes where estado in ('abierta','asignada','esperando_repuesto','en_curso') and contratista_id is null and (programada is null or programada < current_date)"));
+await yo2.click("button:has-text('Programar automáticamente')"); await yo2.click(".ventana button:has-text('Programar')");
+const prog = Number(sql("select count(*) from ordenes where programada >= current_date"));
+prueba("«Programar automáticamente» reparte las órdenes en la semana", await aviso(yo2, /programada/) && prog > 0 && prog <= sinProg, `${prog} de ${sinProg}`);
+await yo2.waitForSelector(".tarea-dia", { timeout: 8000 }).catch(() => {});
+prueba("y se ven en la grilla por técnico y día", (await yo2.$$(".tarea-dia")).length > 0 || new Date().getDay() === 6 || new Date().getDay() === 0);
+await foto(yo2, "83-programacion");
+
+const tipoIny = sql("select t.nombre from tipos_equipo t join equipos e on e.tipo = t.sigla where e.codigo = 'INY-INY-001'");
+await yo2.goto(APP + "preventivos/plantillas"); await yo2.waitForSelector("h1:has-text('Plantillas por tipo de equipo')");
+await yo2.click(`.plantilla-tipo:has-text('${tipoIny}') button:has-text('Checklist de turno')`);
+await yo2.click(".ventana button:has-text('+ Punto para tildar')"); await yo2.fill(".ventana input[aria-label='Paso 1']", "Sin pérdidas de aceite debajo de la máquina");
+await yo2.click(".ventana button[type=submit]");
+prueba("el jefe arma el checklist de inicio de turno del tipo de equipo", await aviso(yo2, /Checklist de turno guardado/));
+await yo2.click(".plantilla-tipo:has-text('Compresor') button:has-text('Tarea')"); await yo2.waitForSelector(".ventana input[name=titulo]");
+await yo2.fill(".ventana input[name=titulo]", "Purgar condensado"); await yo2.fill(".ventana input[name=frecuencia]", "1");
+await yo2.click(".ventana button[type=submit]"); await aviso(yo2, /Plantilla creada/);
+await yo2.click(".plantilla-tipo:has-text('Compresor') .item:has-text('Purgar condensado') button:has-text('Aplicar')"); await yo2.click(".ventana button:has-text('Aplicar')");
+const nCom = sql("select count(*) from equipos where tipo = 'COM' and estado <> 'baja'");
+prueba("una plantilla se aplica a todos los compresores", await aviso(yo2, /Tarea sumada/) && sql("select count(*) from preventivos p join plantillas_preventivo t on t.id = p.plantilla_id where t.titulo = 'Purgar condensado'") === nCom);
+
+const hIny = Number(sql("select coalesce(horometro, 0) from equipos where codigo = 'INY-INY-001'"));
+await op.goto(APP + "e/INY-INY-001"); await op.waitForSelector(".turno-boton");
+await op.click(".turno-boton"); await op.waitForSelector("h1:has-text('Checklist de inicio de turno')");
+await op.click("[role=group][aria-label='Sin pérdidas de aceite debajo de la máquina'] button:has-text('Con problema')");
+await op.fill("input[aria-label='Comentario de Sin pérdidas de aceite debajo de la máquina']", "Charco chico");
+await op.fill("input[aria-label=Horómetro]", String(hIny + 8));
+await foto(op, "84-turno-operario");
+await op.click("button:has-text('Enviar checklist')"); await op.waitForSelector(".listo", { timeout: 10000 }).catch(() => {});
+prueba("el operario hace el checklist de turno: el problema llega como reporte", /recibió el aviso/.test(await op.textContent("body"))
+  && sql("select count(*) from reportes_falla where texto like 'Control con problema: Sin pérdidas de aceite%' and estado = 'nuevo'") === "1");
+prueba("y carga el horómetro", Number(sql("select horometro from equipos where codigo = 'INY-INY-001'")) === hIny + 8);
+await op.goto(APP + "reportar/" + idIny); await op.waitForSelector(".placa");
+prueba("al volver, figura que ya lo hizo hoy", /Checklist de inicio de turno hecho hoy/.test(await op.textContent("body")));
+
+for (let i = 0; i < 3; i++) sql(`insert into ordenes (equipo_id, titulo, tipo, numero) values ('${idG}', 'Corte de correa ${i}', 'correctiva', (select max(numero) + 1 from ordenes))`);
+const cierreCorr = sql("select f.id from fichas f join ordenes o on o.id = f.orden_id where f.es_cierre and o.tipo = 'correctiva' limit 1");
+if (cierreCorr) sql(`update fichas set prevenible = 'si' where id = '${cierreCorr}'`);
+await yo2.goto(APP + "analisis"); await yo2.waitForSelector("h1:has-text('Análisis de fallas')");
+await yo2.waitForFunction((c) => (document.querySelector("#repetidas")?.textContent || "").includes(c), codG, { timeout: 10000 }).catch(() => {});
+prueba("Análisis de fallas muestra el equipo con fallas repetidas", (await yo2.textContent("#repetidas")).includes(codG));
+await yo2.click(`#repetidas .item:has-text('${codG}') button:has-text('Analizar causa')`); await yo2.waitForSelector(".ventana input[name=problema]");
+await yo2.fill(".ventana input[aria-label='Por qué 1']", "La correa se recalienta"); await yo2.fill(".ventana input[aria-label='Por qué 2']", "Está desalineada");
+await yo2.fill(".ventana input[name=causa_raiz]", "Base del motor floja"); await yo2.fill(".ventana textarea[name=accion]", "Fijar la base y sumar control de alineación");
+await yo2.click(".ventana button[type=submit]");
+prueba("se carga el análisis de causa raíz con los 5 porqués", await aviso(yo2, /Análisis guardado/) && sql(`select causa_raiz || '|' || jsonb_array_length(porques) from analisis_falla where equipo_id = '${idG}'`) === "Base del motor floja|2");
+if (cierreCorr) {
+  await yo2.click("#sugerencias button:has-text('Crear tarea preventiva')"); await yo2.waitForSelector(".ventana input[name=titulo]");
+  await yo2.click(".ventana button[type=submit]");
+  prueba("una correctiva que «se podía prevenir» se convierte en tarea preventiva", await aviso(yo2, /Tarea agregada/)
+    && sql(`select count(*) from analisis_falla where orden_id = (select orden_id from fichas where id = '${cierreCorr}') and preventivo_id is not null`) === "1");
+}
+await foto(yo2, "85-analisis");
+
+await yo2.goto(APP + "vencimientos"); await yo2.click(".encabezado button:has-text('Vencimiento')"); await yo2.waitForSelector(".ventana input[name=descripcion]");
+await yo2.fill(".ventana input[name=descripcion]", "Medición de puesta a tierra planta 1"); await yo2.selectOption(".ventana select[name=categoria]", "puesta_tierra");
+await yo2.fill(".ventana input[name=vence]", "2026-01-10");
+await yo2.setInputFiles(".ventana input[type=file]", { name: "protocolo.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 pat") });
+await yo2.click(".ventana button[type=submit]");
+prueba("el jefe carga un vencimiento legal con su certificado", await aviso(yo2, /Vencimiento guardado/) && sql("select certificado_ruta is not null from vencimientos where categoria = 'puesta_tierra'") === "t");
+prueba("y figura vencido", /Vencido/.test(await yo2.textContent(".lista")));
+await yo2.click(".item:has-text('puesta a tierra') button:has-text('Renovar')"); await yo2.click(".ventana button[type=submit]");
+prueba("al renovarlo, el próximo vencimiento se calcula solo (cada 12 meses)", await aviso(yo2, /Renovación registrada/) && sql("select vence > current_date + 300 from vencimientos where categoria = 'puesta_tierra'") === "t");
+await foto(yo2, "86-vencimientos");
+
+await yo2.goto(APP); await yo2.waitForSelector("h2:has-text('Para anticiparse')");
+prueba("el inicio muestra las alertas para anticiparse", /Repuestos para pedir/.test(await yo2.textContent("main")));
+await enc.goto(APP + "stock"); await enc.waitForSelector("h1:has-text('Stock de repuestos')");
+prueba("el encargado maneja el stock", !!(await enc.$("tr[data-repuesto='FIL-ACE'] button:has-text('Ingreso')")));
+await tec.goto(APP + "stock"); await tec.waitForSelector("h1:has-text('Stock de repuestos')");
+prueba("el técnico lo ve, sin cambiarlo", !(await tec.$("button:has-text('Ingreso')")));
+await tec.goto(APP + "programacion"); await tec.waitForSelector("h1:has-text('Mi semana')");
+prueba("el técnico ve su semana", !(await tec.$("button:has-text('Programar automáticamente')")));
+await dir.goto(APP + "analisis"); await dir.waitForSelector("h1:has-text('Análisis de fallas')");
+prueba("dirección ve el análisis de fallas", !(await dir.$("button:has-text('Analizar causa')")));
+for (const ruta of ["stock", "programacion", "analisis", "vencimientos", "preventivos/plantillas"]) {
+  await cel.goto(APP + ruta); await cel.waitForSelector("main h1");
+  prueba(`en el celular, ${ruta} entra sin correrse de costado`, await cel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+}
 
 console.log(`\n${ok} correctas, ${mal} con problemas, ${errores.length} errores de página`);
 await b.close();

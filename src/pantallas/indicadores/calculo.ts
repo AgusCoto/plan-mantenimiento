@@ -149,3 +149,17 @@ export function distribucion(d: D, ordenes: Orden[], p: Periodo) {
   }
   return r;
 }
+
+/** Cumplimiento del preventivo: de las órdenes preventivas que vencían en el período, cuántas se terminaron a tiempo. */
+export function cumplimiento(ordenes: Orden[], p: Periodo) {
+  let total = 0, aTiempo = 0, tarde = 0, pendientes = 0;
+  for (const o of ordenes) {
+    if (o.tipo !== "preventiva" || o.estado === "anulada" || !o.vence) continue;
+    const v = new Date(o.vence + "T23:59:59").getTime();
+    if (!(v >= p.desde && v < p.hasta) || v > Date.now()) continue;
+    total++;
+    const fin = t(o.terminada_en);
+    if (fin <= v) aTiempo++; else if (fin > v) tarde++; else pendientes++;
+  }
+  return { total, aTiempo, tarde, pendientes, pct: total ? aTiempo / total : null };
+}

@@ -1,4 +1,6 @@
 // Estructura general: tema, sesión, datos, barra superior, menú por perfil y pantallas.
+import { hayGestion } from "./comun/pasos";
+import { alertasGestion } from "./pantallas/InicioGestion";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { TemaProvider, useTema } from "./sistema/tema";
@@ -81,6 +83,9 @@ function Marco({ perfil }: { perfil: Perfil }) {
     compras: perfil === "jefe" ? d.pedidos_compra.filter((x) => x.estado === "pendiente").length : 0,
     prestamos: perfil === "jefe" ? d.movimientos_equipo.filter((x) => x.estado === "aprobado").length : 0,
     preventivos: ["jefe", "encargado"].includes(perfil) ? cuenta.vencida : 0,
+    gestion: hayGestion(d),
+    stock: ["jefe", "encargado"].includes(perfil) ? alertasGestion(d).stock : 0,
+    vencimientos: ["jefe", "encargado"].includes(perfil) ? alertasGestion(d).vencimientos : 0,
   }), perfil);
   const operario = perfil === "operario";
   const salir = () => {

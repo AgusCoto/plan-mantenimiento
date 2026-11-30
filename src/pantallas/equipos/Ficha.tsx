@@ -21,6 +21,10 @@ import { FormPreventivo, ListaPrev } from "../preventivos/Preventivos";
 import { estadoPrev } from "../preventivos/comun";
 import { ESTADOS_MOV } from "../movimientos/Movimientos";
 import { IndicadoresEquipo } from "../indicadores/Indicadores";
+import { BloqueoVista, EditarBloqueo, tieneBloqueo } from "../ordenes/Gestion";
+import { ListaVencimientos } from "../vencimientos/Vencimientos";
+import { pasosTurno } from "../operario/Turno";
+import { hayGestion, rango } from "../../comun/pasos";
 import type { Documento, Equipo } from "../../datos/tipos";
 
 export const CATEGORIAS: Record<string, string> = { chapa: "Foto de la chapa", foto: "Foto", manual: "Manual del fabricante", plano: "Plano eléctrico", plc: "Programa de PLC", bloqueo: "Bloqueo y etiquetado", configuracion: "Foto de configuración", otro: "Otro" };
@@ -125,11 +129,15 @@ export function Ficha() {
   const prevs = d.preventivos.filter((p) => p.equipo_id === e.id && p.activo);
   const tabs: [string, string][] = [["historial", "Historial"], ["ordenes", `${tema.t("ordenes")} (${ordenes.length})`], ["preventivos", `Preventivos (${prevs.length})`], ...(verDocs ? [["documentos", `Documentos (${docs.length})`] as [string, string]] : []), ["movimientos", `${tema.t("movimientos")} (${movs.length})`], ["datos", "Datos"]];
   const tel = d.conf<string>("telefono_mantenimiento", "");
+  const g = hayGestion(d);
+  const venc = d.vencimientos.filter((v) => v.equipo_id === e.id && v.activo);
+  const meds = d.mediciones.filter((m) => m.equipo_id === e.id);
   return (
     <>
       <div className="encabezado"><div><Link to="/equipos" className="chico">← {tema.t("equipos")}</Link><h1>{e.nombre}</h1></div><span className="sp" />
         <div className="botones">
           {e.estado !== "baja" && <Link className="boton" to={"/reportar/" + e.id}><Ico n="reportes" />{tema.t("reportar")}</Link>}
+          {e.estado !== "baja" && pasosTurno(d, e).length > 0 && <Link className="boton" to={"/turno/" + e.id}><Ico n="calendario" />Checklist de turno</Link>}
           {["jefe", "encargado"].includes(perfil) && e.estado !== "baja" && <Link className="boton pri" to={"/ordenes/nueva?equipo=" + e.id}><Ico n="mas" />Nueva {tema.t("orden_abrev")}</Link>}
           {perfil === "jefe" && <Link className="boton" to={`/equipos/${e.id}/editar`}>Editar ficha</Link>}
           {perfil === "jefe" && e.estado !== "baja" && <button className="boton" onClick={() => abrir(<NuevoDocumento e={e} />)}><Ico n="libro" />Cargar manual</button>}
@@ -168,6 +176,18 @@ export function Ficha() {
           {perfil === "jefe" && e.estado !== "baja" && <button className="boton chico" onClick={() => abrir(<NuevasFotos e={e} />)}><Ico n="camara" />Agregar fotos</button>}</div>
         {fotos.length ? <div className="medios">{fotos.map((x) => <FotoGaleria key={x.id} doc={x} />)}</div> : <p className="vacio" style={{ margin: 0 }}>Sin fotos. Tocá «Agregar fotos»: podés cargar todas las que quieras.</p>}
       </section>}
+      {g && verDocs && (tieneBloqueo(e) || perfil === "jefe") && <section className="panel aviso-bloqueo">
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}><h2 style={{ margin: 0 }}>Bloqueo de energías</h2><span className="sp" style={{ flex: 1 }} />
+          {perfil === "jefe" && <button className="boton chico" onClick={() => abrir(<EditarBloqueo e={e} guardar={async (b) => { await actualizar("equipos", e.id, { bloqueo: b }); await d.recargar("equipos"); avisar("Procedimiento de bloqueo guardado"); }} />)}>{tieneBloqueo(e) ? "Editar" : "Cargar procedimiento"}</button>}</div>
+        {tieneBloqueo(e) ? <BloqueoVista e={e} /> : <p className="chico suave" style={{ margin: 0 }}>Sin procedimiento cargado. Indicá qué energías hay que cortar (eléctrica, neumática, hidráulica…), dónde y cómo se verifica: se muestra en cada orden y el técnico confirma el bloqueo al cargar la ficha.</p>}
+      </section>}
+      {g && venc.length > 0 && ["jefe", "encargado", "direccion", "tecnico"].includes(perfil) && <section className="panel"><h2 style={{ marginTop: 0 }}>Vencimientos</h2><ListaVencimientos items={venc} /></section>}
+      {g && meds.length > 0 && <section className="panel"><h2 style={{ marginTop: 0 }}>Últimas mediciones</h2>
+        <div className="tabla"><table><thead><tr><th>Fecha</th><th>Punto</th><th>Valor</th><th>Origen</th></tr></thead><tbody>
+          {meds.slice(0, 12).map((m) => <tr key={m.id} className={m.fuera_rango ? "mal" : ""}><td className="num">{fdt(m.hecho_en)}</td><td>{m.paso}</td>
+            <td>{m.tipo === "check" ? (m.ok ? "Bien" : "Con problema") : `${nf.format(Number(m.valor))}${m.unidad ? " " + m.unidad : ""}`}{m.tipo === "medicion" && <span className="chico suave"> ({rango({ min: m.minimo, max: m.maximo, unidad: m.unidad }) || "sin rango"})</span>}</td>
+            <td className="chico">{m.origen === "turno" ? "Checklist de turno" : "Preventivo"} · {d.usuarioDe(m.creado_por)?.nombre}</td></tr>)}
+        </tbody></table></div></section>}
       {bajaMov && <div className="nota" role="note">
         <b>Dado de baja el {fd(bajaMov.fecha_salida || bajaMov.creado_en)}</b> · destino: {d.item("destino_baja", bajaMov.destino_baja)?.nombre || bajaMov.destino_baja}
         {bajaMov.receptor ? ` · retira: ${bajaMov.receptor}` : ""}{bajaMov.valor_recupero != null ? ` · valor de recupero: ${pesos(Number(bajaMov.valor_recupero))}` : ""}

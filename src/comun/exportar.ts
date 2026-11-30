@@ -10,6 +10,8 @@ export const HOJAS: [Tabla, string][] = [
   ["listas", "Listas"], ["config", "Configuración"], ["proveedores", "Proveedores"], ["equipos", "Equipos"], ["equipo_alias", "Códigos anteriores"], ["preventivos", "Preventivos"],
   ["documentos", "Documentos"], ["movimientos_equipo", "Movimientos"], ["reportes_falla", "Reportes de falla"], ["ordenes", "Órdenes"],
   ["fichas", "Fichas de trabajo"], ["costos_orden", "Costos"], ["pedidos_compra", "Pedidos de compra"], ["adjuntos", "Fotos y videos"], ["facturacion", "Facturación"],
+  ["mediciones", "Mediciones y checklists"], ["repuestos", "Stock de repuestos"], ["movimientos_stock", "Movimientos de stock"], ["analisis_falla", "Análisis de fallas"],
+  ["plantillas_preventivo", "Plantillas de preventivos"], ["vencimientos", "Vencimientos"],
   ["registro_cambios", "Registro de cambios"],
 ];
 
@@ -17,7 +19,7 @@ async function todo(t: string) {
   const filas: Record<string, unknown>[] = [];
   for (let desde = 0; ; desde += 1000) {
     const { data, error } = await sb().from(t).select("*").range(desde, desde + 999);
-    if (error) { if (/permission|row-level|42501/i.test(error.message)) return null; throw error; }
+    if (error) { if (/permission|row-level|42501|PGRST205|does not exist|Could not find the table/i.test(`${error.code} ${error.message}`)) return null; throw error; }
     filas.push(...((data || []) as Record<string, unknown>[]));
     if (!data || data.length < 1000) break;
   }

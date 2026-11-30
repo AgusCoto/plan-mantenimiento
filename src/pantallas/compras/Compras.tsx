@@ -81,7 +81,7 @@ export function Compras() {
               <td><EstadoPedido p={x} /></td>
               <td><div className="botones" style={{ flexWrap: "nowrap" }}>
                 {puedeResolver(x) && <><button className="boton chico pri" onClick={() => abrir(<Resolver p={x} aprobar />)}>Aprobar</button><button className="boton chico" onClick={() => abrir(<Resolver p={x} aprobar={false} />)}>Rechazar</button></>}
-                {x.estado === "aprobado" && ["jefe", "encargado"].includes(p) && <button className="boton chico pri" onClick={() => confirmar("Llegó el pedido", <>¿Registrar que llegó «{x.descripcion}»?{o ? " Si la orden no espera nada más, vuelve a «en curso»." : ""}</>, "Llegó", () => llamar("recibir_pedido", { p_pedido: x.id }).then(() => d.recargar("pedidos_compra", "ordenes")).then(() => avisar("Recepción registrada")))}>Llegó</button>}
+                {x.estado === "aprobado" && ["jefe", "encargado"].includes(p) && <button className="boton chico pri" onClick={() => confirmar("Llegó el pedido", <>¿Registrar que llegó «{x.descripcion}»?{o ? " Si la orden no espera nada más, vuelve a «en curso»." : ""}</>, "Llegó", () => llamar("recibir_pedido", { p_pedido: x.id }).then(() => d.recargar("pedidos_compra", "ordenes", "repuestos", "movimientos_stock")).then(() => avisar(x.repuesto_id ? "Recepción registrada: entró al stock" : "Recepción registrada")))}>Llegó</button>}
               </div></td>
             </tr>); })}
         </tbody></table></div>

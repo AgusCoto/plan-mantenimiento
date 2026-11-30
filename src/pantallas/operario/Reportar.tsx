@@ -13,6 +13,7 @@ import { hace } from "../../comun/formato";
 import { estadoEquipo } from "../Inicio";
 import { Escaner, hayEscaner } from "../../comun/Escaner";
 import { codigoDesde, hayNFC, leerNFC } from "../../comun/qr";
+import { pasosTurno, turnoHechoHoy } from "./Turno";
 
 /** Buscar el equipo: escanear el QR, leer el chip NFC o escribir el código. */
 export function ElegirEquipo() {
@@ -99,6 +100,9 @@ export function Reportar() {
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><Codigo>{e.codigo}</Codigo><Pastilla c={c}>{est}</Pastilla></div>
         <div><b style={{ fontSize: "var(--t-l)" }}>{e.nombre}</b><div className="chico suave">{ubi && <Emp sigla={ubi.sigla} nombre={ubi.nombre} />} {e.ubicacion}</div></div>
       </div>
+      {pasosTurno(d, e).length > 0 && (turnoHechoHoy(d, e, s.usuario!.id)
+        ? <p className="nota ok">Checklist de inicio de turno hecho hoy ✓</p>
+        : <Link className="boton grande turno-boton" to={"/turno/" + e.id}><Ico n="calendario" />¿Empezás el turno? Hacé el checklist ({pasosTurno(d, e).length} puntos)</Link>)}
       {recientes.length > 0 && <p className="nota">Ya hay {recientes.length === 1 ? "un reporte" : recientes.length + " reportes"} sin atender: {recientes.map((r) => `${d.item("tipo_falla", r.tipo_falla)?.nombre} (${hace(r.hecho_en)})`).join(", ")}. Si es otra cosa, reportala igual.</p>}
       <section className="form">
         <h2 style={{ margin: 0 }}>1. ¿Qué le pasa?</h2>

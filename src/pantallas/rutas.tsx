@@ -20,6 +20,12 @@ import { Proveedores } from "./Proveedores";
 import { Preventivos } from "./preventivos/Preventivos";
 import { Escanear } from "./Escanear";
 import { Indicadores } from "./indicadores/Indicadores";
+import { Plantillas } from "./preventivos/Plantillas";
+import { Programacion } from "./ordenes/Programacion";
+import { Stock } from "./stock/Stock";
+import { Analisis } from "./analisis/Analisis";
+import { Vencimientos } from "./vencimientos/Vencimientos";
+import { Turno } from "./operario/Turno";
 import { Ayuda, BuscarFallas, HistorialIntervenciones, InformeMensual, Manuales, ResumenDireccion } from "./Consultas";
 
 export interface ItemMenu { a: string; texto: string; ico: string; insignia?: number; perfiles: Perfil[]; accion?: "cuenta" | "salir" }
@@ -27,7 +33,7 @@ export interface Seccion { titulo: string; items: ItemMenu[] }
 
 const MANT: Perfil[] = ["jefe", "encargado", "tecnico"];
 const TODOS: Perfil[] = ["jefe", "encargado", "tecnico", "direccion", "operario"];
-export interface Contadores { nuevos: number; compras: number; prestamos: number; preventivos: number }
+export interface Contadores { nuevos: number; compras: number; prestamos: number; preventivos: number; stock?: number; vencimientos?: number; gestion?: boolean }
 
 export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
   return [
@@ -36,6 +42,7 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
       { a: "/ordenes", texto: t("ordenes"), ico: "ordenes", perfiles: [...MANT, "direccion"] },
       { a: "/reportes", texto: t("reportes"), ico: "aviso", insignia: c.nuevos, perfiles: [...MANT, "direccion"] },
       { a: "/preventivos", texto: "Preventivos", ico: "calendario", insignia: c.preventivos, perfiles: [...MANT, "direccion"] },
+      ...(c.gestion ? [{ a: "/programacion", texto: "Programación semanal", ico: "tablero", perfiles: MANT as Perfil[] }] : []),
       { a: "/reportar", texto: t("reportar"), ico: "reportes", perfiles: ["operario"] },
       { a: "/escanear", texto: "Escanear QR / NFC", ico: "escanear", perfiles: TODOS },
       { a: "/resumen", texto: "Resumen para Dirección", ico: "tablero", perfiles: ["jefe", "direccion"] },
@@ -45,9 +52,11 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
       { a: "/movimientos", texto: t("movimientos"), ico: "movimientos", insignia: c.prestamos, perfiles: [...MANT, "direccion"] },
       { a: "/manuales", texto: "Manuales", ico: "libro", perfiles: MANT },
       { a: "/equipos/etiquetas", texto: "Etiquetas QR y NFC", ico: "qr", perfiles: ["jefe"] },
+      ...(c.gestion ? [{ a: "/vencimientos", texto: "Vencimientos legales", ico: "reloj", insignia: c.vencimientos, perfiles: ["jefe", "encargado", "direccion"] as Perfil[] }] : []),
     ] },
     { titulo: "Compras", items: [
       { a: "/compras", texto: t("pedidos"), ico: "compras", insignia: c.compras, perfiles: ["jefe", "encargado", "direccion"] },
+      ...(c.gestion ? [{ a: "/stock", texto: "Stock de repuestos", ico: "producto", insignia: c.stock, perfiles: [...MANT, "direccion"] as Perfil[] }] : []),
       { a: "/proveedores", texto: "Proveedores y contratistas", ico: "usuarios", perfiles: ["jefe", "encargado"] },
     ] },
     { titulo: "Consultas e informes", items: [
@@ -55,6 +64,7 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
       { a: "/intervenciones", texto: "Historial de intervenciones", ico: "reloj", perfiles: [...MANT, "direccion"] },
       { a: "/externos", texto: "Intervenciones externas", ico: "registro", perfiles: ["jefe", "encargado", "direccion"] },
       { a: "/indicadores", texto: "Indicadores (MTBF, MTTR…)", ico: "pulso", perfiles: ["jefe", "encargado", "direccion"] },
+      ...(c.gestion ? [{ a: "/analisis", texto: "Análisis de fallas", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] as Perfil[] }] : []),
       { a: "/informe", texto: "Informe mensual", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] },
       { a: "/registro", texto: "Historial de modificaciones", ico: "lapiz", perfiles: ["jefe", "direccion"] },
       { a: "/exportar", texto: "Exportar datos", ico: "descargar", perfiles: ["jefe", "direccion"] },
@@ -81,6 +91,12 @@ export function rutasExtra(perfil: Perfil): ReactNode[] {
     <Route key="rep-e" path="/reportar/:id" element={<Reportar />} />,
     <Route key="reps" path="/reportes" element={solo([...MANT, "direccion"], perfil, <Reportes />)} />,
     <Route key="prev" path="/preventivos" element={solo([...MANT, "direccion"], perfil, <Preventivos />)} />,
+    <Route key="prev-pl" path="/preventivos/plantillas" element={solo(["jefe"], perfil, <Plantillas />)} />,
+    <Route key="prog" path="/programacion" element={solo(MANT, perfil, <Programacion />)} />,
+    <Route key="stock" path="/stock" element={solo([...MANT, "direccion"], perfil, <Stock />)} />,
+    <Route key="anal" path="/analisis" element={solo(["jefe", "encargado", "direccion"], perfil, <Analisis />)} />,
+    <Route key="venc" path="/vencimientos" element={solo(["jefe", "encargado", "direccion"], perfil, <Vencimientos />)} />,
+    <Route key="turno" path="/turno/:id" element={<Turno />} />,
     <Route key="ots" path="/ordenes" element={solo([...MANT, "direccion"], perfil, <Ordenes />)} />,
     <Route key="ot-n" path="/ordenes/nueva" element={solo(["jefe", "encargado"], perfil, <NuevaOrden />)} />,
     <Route key="ot-f" path="/ordenes/:id/ficha" element={solo(MANT, perfil, <FichaTrabajo />)} />,

@@ -312,3 +312,37 @@ details.ayuda > div { padding: var(--e1) 0 var(--e2); color: var(--tinta); }
 .t-correctiva { background: var(--critico); } .t-preventiva { background: var(--ok); } .t-mejora { background: var(--acento); }
 .punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 @media print { .kpi.ind details { display: none; } }
+
+/* ---------- Gestión: checklists, bloqueo, stock, programación ---------- */
+button.enlace { background: none; border: 0; padding: 0; color: var(--acento); text-decoration: underline; cursor: pointer; font: inherit; }
+.pasos-editor { border: var(--borde) solid var(--linea); border-radius: var(--r-m); padding: var(--e2) var(--e3); display: flex; flex-direction: column; gap: var(--e2); margin: 0; min-width: 0; }
+.pasos-editor legend { font-weight: 600; padding: 0 var(--e1); }
+.paso-fila { display: flex; gap: var(--e2); align-items: center; flex-wrap: wrap; }
+.paso-fila > input[type=text] { flex: 1; min-width: 120px; }
+.checklist { list-style: decimal; padding-left: 1.4em; margin: 0; display: flex; flex-direction: column; gap: var(--e3); }
+.checklist li { display: flex; flex-direction: column; gap: var(--e1); padding: var(--e2); border-radius: var(--r-m); border: var(--borde) solid var(--linea); }
+.checklist li.bien { border-color: var(--ok); }
+.checklist li.mal { border-color: var(--critico); background: var(--critico-suave); }
+.chico-si-no button { min-height: 44px; font-size: var(--t-s); }
+.critico-txt { color: var(--critico); }
+tr.mal td { color: var(--critico); }
+.aviso-bloqueo { border-left: 4px solid var(--alerta); }
+.bloqueo ol { margin: 0 0 var(--e1); padding-left: 1.3em; }
+.check-grande { display: flex; gap: var(--e2); align-items: flex-start; font-weight: 600; min-height: 44px; }
+.check-grande input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.turno-boton { justify-content: center; }
+.nota.ok { border-color: var(--ok); }
+.item.resaltado { outline: 2px solid var(--alerta); }
+.programacion { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: var(--e3); align-items: start; }
+@media (max-width: 900px) { .programacion { grid-template-columns: 1fr; } }
+.tabla-semana { border-collapse: collapse; width: 100%; min-width: 640px; }
+.tabla-semana th, .tabla-semana td { border: var(--borde) solid var(--linea); padding: var(--e1); vertical-align: top; text-align: left; }
+.tabla-semana td { min-width: 96px; height: 64px; }
+.tabla-semana .hoy { background: var(--acento-suave); }
+.tabla-semana td.sobre { background: var(--critico-suave); }
+.tabla-semana td.sobre .carga { color: var(--critico); font-weight: 600; }
+.tarea-dia { border-radius: var(--r-m); padding: 4px 6px; margin-top: 4px; background: var(--superficie-2); border-left: 3px solid var(--linea); font-size: var(--t-xs); }
+.tarea-dia.p-urgente { border-left-color: var(--critico); } .tarea-dia.p-alta { border-left-color: var(--alerta); }
+.sin-programar .lista { max-height: 70vh; overflow: auto; }
+.pareto .barra-fila { grid-template-columns: minmax(110px, 38%) 1fr auto; }
+.pareto .barra-fila > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

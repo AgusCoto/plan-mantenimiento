@@ -7,7 +7,12 @@ export interface Usuario extends Control { id: string; usuario: string; nombre: 
 export interface UsuarioEmpresa { usuario_id: string; empresa_id: string }
 export interface Area extends Control { id: string; nombre: string; activa: boolean; orden: number }
 export interface CampoTipo { clave: string; etiqueta: string; tipo: "texto" | "numero" | "fecha" | "lista" | "foto"; unidad?: string; opciones?: string[]; obligatorio?: boolean }
-export interface TipoEquipo extends Control { sigla: string; nombre: string; icono: string; campos: CampoTipo[]; activo: boolean; orden: number }
+export interface TipoEquipo extends Control { sigla: string; nombre: string; icono: string; campos: CampoTipo[]; activo: boolean; orden: number; checklist_turno?: Paso[] }
+/** Paso de un checklist: tildar (bien / con problema) o medir (con rango aceptable). */
+export interface Paso { id: string; texto: string; tipo: "check" | "medicion"; unidad?: string; min?: number | null; max?: number | null }
+export interface KitItem { repuesto_id: string; cantidad: number }
+/** Procedimiento de bloqueo de energías de un equipo. */
+export interface Bloqueo { energias: { tipo: string; punto: string; como?: string }[]; epp?: string; notas?: string }
 export interface ItemLista extends Control { lista: "tipo_falla" | "causa" | "estado_orden" | "destino_baja"; clave: string; nombre: string; color: string | null; icono: string | null; orden: number; activo: boolean }
 export interface Config { clave: string; valor: unknown }
 export interface Tema extends Control { id: number; version: number; nombre: string; tokens: Tokens; activo: boolean; de_fabrica: boolean; nota: string | null }
@@ -18,7 +23,7 @@ export interface Equipo extends Control {
   serie: string | null; potencia: string | null; tension: string | null; proveedor_id: string | null; planos: string | null;
   criticidad: "alta" | "media" | "baja"; empresa_ubicacion_id: string; area_id: string | null; ubicacion: string | null; estado: EstadoEquipo;
   campos: Record<string, unknown>; horometro: number | null; horometro_fecha: string | null; notas: string | null; ejemplo: boolean;
-  horas_semana?: number | null; valor_reposicion?: number | null;
+  horas_semana?: number | null; valor_reposicion?: number | null; bloqueo?: Bloqueo | null;
 }
 export interface Alias { alias: string; equipo_id: string }
 export interface Documento extends Control { id: string; equipo_id: string; categoria: string; nombre: string; bucket: string | null; ruta: string | null; url: string | null; mime: string | null; bytes: number | null; activo: boolean }
@@ -39,7 +44,7 @@ export interface Orden extends Control {
   id: string; numero: number; equipo_id: string; reporte_id: string | null; titulo: string; descripcion: string | null; tipo: "correctiva" | "preventiva" | "mejora";
   estado: EstadoOrden; parada: boolean; prioridad_calculada: Prioridad; prioridad: Prioridad; prioridad_por: string | null; prioridad_en: string | null;
   asignado_a: string | null; contratista_id: string | null; vence: string | null; empresa_cargo_id: string; requiere_verificacion: boolean;
-  terminada_en: string | null; cerrada_en: string | null; motivo_anulacion: string | null; preventivo_id?: string | null; horas_estimadas?: number | null;
+  terminada_en: string | null; cerrada_en: string | null; motivo_anulacion: string | null; preventivo_id?: string | null; horas_estimadas?: number | null; programada?: string | null;
 }
 /** Facturación mensual de una empresa (para el costo de mantenimiento sobre la facturación). */
 export interface Facturacion extends Control { id: string; empresa_id: string; mes: string; monto: number }
@@ -47,15 +52,42 @@ export type UnidadPreventivo = "dias" | "semanas" | "meses" | "anios" | "horas";
 export interface Preventivo extends Control {
   id: string; equipo_id: string; titulo: string; descripcion: string | null; frecuencia: number; unidad: UnidadPreventivo;
   aviso_dias: number; aviso_horas: number; ultima_fecha: string | null; ultima_horas: number | null; asignado_a: string | null; activo: boolean; ejemplo: boolean;
+  pasos?: Paso[]; kit?: KitItem[]; horas_estimadas?: number | null; plantilla_id?: string | null;
+}
+export interface Plantilla extends Control {
+  id: string; tipo_equipo: string; titulo: string; descripcion: string | null; frecuencia: number; unidad: UnidadPreventivo; aviso_dias: number; aviso_horas: number;
+  horas_estimadas: number | null; pasos: Paso[]; kit: KitItem[]; activo: boolean;
+}
+export interface Medicion extends Control {
+  id: string; equipo_id: string; orden_id: string | null; preventivo_id: string | null; origen: "preventivo" | "turno" | "inspeccion"; paso: string; tipo: "check" | "medicion";
+  valor: number | null; ok: boolean | null; unidad: string | null; minimo: number | null; maximo: number | null; fuera_rango: boolean; nota: string | null;
+  alarma_orden_id: string | null; alarma_reporte_id: string | null; hecho_en: string;
+}
+export interface Repuesto extends Control {
+  id: string; codigo: string | null; nombre: string; unidad: string; stock: number; minimo: number; punto_pedido: number; costo_unitario: number | null;
+  ubicacion: string | null; proveedor_id: string | null; empresa_id: string | null; notas: string | null; activo: boolean;
+}
+export interface MovStock extends Control {
+  id: string; repuesto_id: string; tipo: "ingreso" | "consumo" | "devolucion" | "ajuste"; cantidad: number; stock_antes: number | null; stock_despues: number | null;
+  orden_id: string | null; pedido_id: string | null; costo_unitario: number | null; nota: string | null; hecho_en: string;
+}
+export interface Analisis extends Control {
+  id: string; equipo_id: string; orden_id: string | null; problema: string; porques: string[]; causa_raiz: string | null; accion: string | null;
+  responsable_id: string | null; fecha_accion: string | null; preventivo_id: string | null; estado: "abierto" | "cerrado" | "descartado";
+}
+export interface Vencimiento extends Control {
+  id: string; empresa_id: string; equipo_id: string | null; categoria: string; descripcion: string; vence: string; aviso_dias: number; frecuencia_meses: number | null;
+  ultima_fecha: string | null; certificado_ruta: string | null; proveedor_id: string | null; notas: string | null; activo: boolean;
 }
 export interface Ficha extends Control {
   id: string; orden_id: string; tecnico_id: string | null; contratista_id: string | null; es_cierre: boolean; trabajo: string; horas: number; horas_parada: number;
   causa: string | null; supervisor_nombre: string | null; firma_ruta: string | null; remito: string | null; hecho_en: string;
+  prevenible?: "si" | "no" | "no_se" | null; bloqueo_verificado?: boolean | null;
 }
 export interface Costo extends Control { id: string; orden_id: string; tipo: "repuesto" | "servicio" | "otro"; descripcion: string; cantidad: number; costo_unitario: number; proveedor_id: string | null; remito: string | null }
 export interface Pedido extends Control {
   id: string; numero: number; orden_id: string | null; equipo_id: string | null; empresa_id: string; descripcion: string; cantidad: number; monto_estimado: number | null;
-  proveedor_id: string | null; estado: "pendiente" | "aprobado" | "rechazado" | "recibido" | "anulado"; resuelto_por: string | null; resuelto_en: string | null; respuesta: string | null;
+  proveedor_id: string | null; estado: "pendiente" | "aprobado" | "rechazado" | "recibido" | "anulado"; resuelto_por: string | null; resuelto_en: string | null; respuesta: string | null; repuesto_id?: string | null;
 }
 export interface Adjunto extends Control { id: string; tabla: string; registro_id: string; bucket: string; ruta: string; tipo: "foto" | "video"; momento: "antes" | "despues" | null; mime: string | null; bytes: number | null; segundos: number | null }
 export interface Cambio {
@@ -69,5 +101,6 @@ export interface Datos {
   empresas: Empresa[]; usuarios: Usuario[]; usuario_empresas: UsuarioEmpresa[]; areas: Area[]; tipos_equipo: TipoEquipo[]; listas: ItemLista[]; config: Config[];
   proveedores: Proveedor[]; equipos: Equipo[]; equipo_alias: Alias[]; documentos: Documento[]; movimientos_equipo: Movimiento[]; reportes_falla: Reporte[];
   ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[]; facturacion: Facturacion[];
+  mediciones: Medicion[]; repuestos: Repuesto[]; movimientos_stock: MovStock[]; analisis_falla: Analisis[]; plantillas_preventivo: Plantilla[]; vencimientos: Vencimiento[];
 }
 export type Tabla = keyof Datos;
