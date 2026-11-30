@@ -132,6 +132,30 @@ La app se publica gratis en GitHub Pages, sin anuncios ni carteles, en la misma 
 
 La dirección queda impresa en las etiquetas QR y grabada en los chips NFC. Las etiquetas viejas de W-Main (`…/plan-mantenimiento/#código`) abren el equipo en la app nueva por su código viejo.
 
+### 7 bis. Dirección con nombre comercial: w-main.vercel.app (gratis)
+
+Para que la dirección no lleve el usuario de GitHub, la app se publica también en **Vercel** (plan gratuito *Hobby*). El repositorio ya trae `vercel.json`.
+
+1. Entrá a **vercel.com** → **Sign Up** → **Continue with GitHub** (con la cuenta dueña del repositorio).
+2. **Add New… → Project** → importá `plan-mantenimiento` (si no aparece: **Adjust GitHub App Permissions** y dale acceso a ese repositorio).
+3. En **Project Name** poné `w-main` (si está tomado, Vercel avisa: probá `w-main-app` o `wmain`). La dirección será **https://w-main.vercel.app**.
+4. **Framework Preset**: Vite (lo detecta solo). No cambies los comandos.
+5. **Environment Variables**: cargá estas tres (son públicas por diseño; **nunca** la clave `service_role` ni la contraseña de la base):
+   - `VITE_SUPABASE_URL` = la URL del proyecto de Supabase (Settings → API → Project URL)
+   - `VITE_SUPABASE_ANON_KEY` = la clave **anon / publishable**
+   - `VITE_VAPID_PUBLIC_KEY` = la clave pública de las notificaciones (la misma variable `VAPID_PUBLIC_KEY` de GitHub)
+6. **Deploy**. Desde ahí, cada cambio que llega a `main` se publica solo en Vercel.
+7. Probá la dirección nueva: ingresá, abrí un equipo, escaneá una etiqueta.
+
+**Mudar a todos a la dirección nueva** (cuando Vercel ya ande):
+
+1. Pediles que abran la app vieja **con señal** para que se envíe lo que tengan cargado sin señal (cada dirección guarda lo suyo en el celular).
+2. GitHub → **Settings → Secrets and variables → Actions → Variables → New variable**: `NUEVA_DIRECCION` = `https://w-main.vercel.app` (la que te dio Vercel).
+3. **Actions → Publicar la app → Run workflow**. Desde ahí, `aguscoto.github.io/plan-mantenimiento/…` redirige sola a la dirección nueva, conservando el resto: **las etiquetas QR y los chips NFC ya impresos siguen andando**, y las etiquetas nuevas salen con la dirección nueva.
+4. Cada uno instala la app desde la dirección nueva (**Agregar a la pantalla de inicio**), borra el ícono viejo y vuelve a activar los avisos (**Mi cuenta → Activar avisos en este celular**).
+
+Para volver atrás, se borra la variable `NUEVA_DIRECCION` y se corre de nuevo **Publicar la app**. Si más adelante se compra un dominio (por ejemplo `w-main.com.ar`), se suma en Vercel → Settings → Domains.
+
 ## 8. Avisos push
 
 Los avisos siempre se ven en la **campanita** de la app. Para que además lleguen como notificación al celular (con la app cerrada) hay que hacer esto una vez:

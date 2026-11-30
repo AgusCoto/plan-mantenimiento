@@ -1,13 +1,15 @@
 # Publica la app en GitHub Pages (la misma dirección que tenía W-Main) cada vez que cambia main.
 # Usa los secretos del repositorio SUPABASE_URL y SUPABASE_ANON_KEY (la clave pública) y, si está,
 # la variable VAPID_PUBLIC_KEY (clave pública de las notificaciones). Ver README → Publicar.
+# Si la app se mudó (por ejemplo a Vercel), se carga la variable NUEVA_DIRECCION (https://w-main.vercel.app)
+# y esta dirección pasa a redirigir a la nueva, conservando el resto (las etiquetas QR viejas siguen andando).
 name: Publicar la app
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["src/**", "public/**", "index.html", "package*.json", "vite.config.ts", ".github/workflows/publicar.yml"]
+    paths: ["src/**", "public/**", "index.html", "package*.json", "vite.config.ts", "scripts/redireccion.mjs", ".github/workflows/publicar.yml"]
 
 permissions:
   contents: read
@@ -30,8 +32,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Redirigir a la dirección nueva
+        if: ${{ vars.NUEVA_DIRECCION != '' }}
+        run: node scripts/redireccion.mjs "${{ vars.NUEVA_DIRECCION }}" "/${{ github.event.repository.name }}/" dist
       - run: npm ci
+        if: ${{ vars.NUEVA_DIRECCION == '' }}
       - name: Armar la app
+        if: ${{ vars.NUEVA_DIRECCION == '' }}
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
