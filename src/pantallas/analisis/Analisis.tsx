@@ -64,7 +64,7 @@ function Pareto({ titulo, filas, unidad }: { titulo: string; filas: [string, num
     <section className="panel"><h2 style={{ marginTop: 0 }}>{titulo}</h2>
       <div className="barras pareto">{filas.slice(0, 10).map(([k, v, link]) => { acum += v; return (
         <div key={k} className="barra-fila"><span className="chico">{link ? <Link to={link}>{k}</Link> : k}</span>
-          <span className="barra"><span style={{ width: `${Math.max(2, (100 * v) / max)}%` }} /></span>
+          <span className="barra-graf"><span style={{ width: `${Math.max(2, (100 * v) / max)}%` }} /></span>
           <span className="chico n">{nf.format(v)} {unidad} · {Math.round((100 * acum) / total)} %</span></div>); })}</div>
       <p className="chico suave">El porcentaje es acumulado: los primeros que suman ~80 % son donde más conviene reforzar el preventivo.</p>
     </section>

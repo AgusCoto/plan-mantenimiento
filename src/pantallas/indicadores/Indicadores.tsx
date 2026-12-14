@@ -143,7 +143,7 @@ export function Indicadores() {
       <div className="grilla g2">
         <section className="panel"><h2>Curva del backlog (últimos 6 meses)</h2>
           <div className="barras">{curva.map((c) => <div key={c.mes} className="barra-fila"><span className="chico">{c.mes}</span>
-            <span className="barra"><span style={{ width: `${Math.max(2, (100 * (c.dias || 0)) / maxCurva)}%` }} /></span><span className="chico n">{c.dias == null ? "—" : nf.format(c.dias) + " d"}</span></div>)}</div>
+            <span className="barra-graf"><span style={{ width: `${Math.max(2, (100 * (c.dias || 0)) / maxCurva)}%` }} /></span><span className="chico n">{c.dias == null ? "—" : nf.format(c.dias) + " d"}</span></div>)}</div>
           <p className="chico suave">Estable: bien, si el valor es aceptable. Sube todos los meses: falta capacidad. Subida brusca: muchas correctivas largas. Caída brusca: se tercerizó o se reforzó el equipo.</p></section>
         <section className="panel"><h2>Distribución por tipo</h2>
           {totalDist ? <>

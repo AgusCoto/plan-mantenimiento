@@ -306,8 +306,8 @@ details.ayuda > div { padding: var(--e1) 0 var(--e2); color: var(--tinta); }
 .tabla-ind td.alerta { color: var(--alerta); font-weight: 700; }
 .barras { display: flex; flex-direction: column; gap: 6px; }
 .barra-fila { display: grid; grid-template-columns: 36px 1fr 64px; gap: 8px; align-items: center; }
-.barra { height: 14px; background: var(--superficie-2); border-radius: var(--r-pildora); overflow: hidden; }
-.barra > span { display: block; height: 100%; background: var(--acento); border-radius: var(--r-pildora); }
+.barra-graf { height: 14px; background: var(--superficie-2); border-radius: var(--r-pildora); overflow: hidden; }
+.barra-graf > span { display: block; height: 100%; background: var(--acento); border-radius: var(--r-pildora); }
 .apilada { display: flex; height: 18px; border-radius: var(--r-pildora); overflow: hidden; background: var(--superficie-2); margin-bottom: var(--e3); }
 .t-correctiva { background: var(--critico); } .t-preventiva { background: var(--ok); } .t-mejora { background: var(--acento); }
 .punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
