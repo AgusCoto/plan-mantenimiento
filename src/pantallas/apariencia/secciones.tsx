@@ -158,7 +158,8 @@ export function Empresas() {
 function FilaEmpresa({ e, bloqueada }: { e: { id: string; sigla: string; nombre: string; color: string; activa: boolean }; bloqueada: boolean }) {
   const d = useDatos();
   const [x, setX] = useState(e);
-  useEffect(() => setX(e), [e]);
+  // Se vuelve a los valores guardados solo si cambiaron en la base (no en cada actualización en tiempo real: borraría lo que se está escribiendo)
+  useEffect(() => setX(e), [e.id, e.sigla, e.nombre, e.color, e.activa]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambio = x.sigla !== e.sigla || x.nombre !== e.nombre || x.color !== e.color || x.activa !== e.activa;
   return (
     <div className="fila" style={{ alignItems: "end" }}>
@@ -262,7 +263,7 @@ export function Listas() {
 function FilaLista({ x }: { x: ItemLista }) {
   const d = useDatos();
   const [v, setV] = useState(x);
-  useEffect(() => setV(x), [x]);
+  useEffect(() => setV(x), [x.lista, x.clave, x.nombre, x.color, x.icono, x.activo]); // eslint-disable-line react-hooks/exhaustive-deps
   const cambio = v.nombre !== x.nombre || v.color !== x.color || v.icono !== x.icono || v.activo !== x.activo;
   return (
     <div className="fila" style={{ alignItems: "end" }}>

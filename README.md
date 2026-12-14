@@ -104,6 +104,13 @@ Esto crea las tablas, permisos, reglas, buckets de Storage (`adjuntos`, `documen
 
 Se ingresa con **usuario** (no con email). Si migrás desde W-Main, tu administrador ya queda como jefe (ver punto 11).
 
+**Olvidé mi contraseña.** En la pantalla de ingreso, la persona toca **Olvidé mi contraseña** y escribe su usuario. Como los usuarios no tienen email, no se manda ningún enlace: al jefe le llega un aviso y en **Usuarios** aparece el recuadro **Pidieron contraseña nueva** (con la cantidad en el menú). Con **Poner contraseña** le asignás una nueva y se la pasás en persona; el pedido queda atendido. La pantalla responde igual aunque el usuario no exista, para no revelar quién tiene cuenta, y no repite el aviso si se pide varias veces en la misma hora. Necesita la migración `20261214000100_olvide_clave.sql` (SQL Editor → pegar → Run); sin ella, la app le dice a la persona que se lo pida al jefe en persona. Si el que se olvidó es el jefe y no hay otro jefe que se la cambie, se resuelve desde Supabase → **SQL Editor** (reemplazá `<usuario>` y `<clave nueva>`, mínimo 8 caracteres), y después cambiala en **Mi cuenta**:
+
+```sql
+update auth.users set encrypted_password = extensions.crypt('<clave nueva>', extensions.gen_salt('bf', 10))
+ where email = '<usuario>@cuentas.mantenimiento.app';
+```
+
 ## 6. Conectar GitHub
 
 El código vive en este repositorio. Para que las tareas automáticas funcionen:
@@ -336,7 +343,7 @@ Supabase local: `npx supabase@2.58.5 init`, copiar `supabase/migrations/*` a la 
 
 | Prueba | Comando (con `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DB_URL` definidos) |
 |---|---|
-| Permisos de cada perfil (293 casos) | `npm run test:permisos` (base recién reseteada) |
+| Permisos de cada perfil (304 casos) | `npm run test:permisos` (base recién reseteada) |
 | Función de avisos | `SERVICE_ROLE_KEY=… npm run test:avisos` (después de la de permisos) |
 | Datos de ejemplo | `npm run test:ejemplo` (base recién reseteada) |
 | Recorrido completo en el navegador | `APP_URL=http://localhost:5173/ npm run test:e2e [carpeta-capturas]` (base recién reseteada y `npm run dev` andando) |

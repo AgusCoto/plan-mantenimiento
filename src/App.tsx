@@ -87,6 +87,7 @@ function Marco({ perfil }: { perfil: Perfil }) {
     gestion: hayGestion(d),
     stock: ["jefe", "encargado"].includes(perfil) ? alertasGestion(d).stock : 0,
     vencimientos: ["jefe", "encargado"].includes(perfil) ? alertasGestion(d).vencimientos : 0,
+    usuarios: perfil === "jefe" ? new Set(d.pedidos_clave.filter((p) => !p.atendido_en && p.usuario_id !== s.usuario?.id).map((p) => p.usuario_id)).size : 0,
   }), perfil);
   const operario = perfil === "operario";
   const salir = () => {

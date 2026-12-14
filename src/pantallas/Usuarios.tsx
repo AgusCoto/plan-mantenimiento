@@ -7,6 +7,7 @@ import { useTema } from "../sistema/tema";
 import { llamar } from "../datos/cola";
 import { Campo, Emp, Pastilla, Ventana, abrir, avisar, confirmar, Elegir } from "../comun/ui";
 import { falla } from "../datos/supabase";
+import { hace } from "../comun/formato";
 import type { Usuario } from "../datos/tipos";
 import type { Perfil } from "../sistema/tokens";
 
@@ -56,7 +57,7 @@ function NuevaClave({ u }: { u: Usuario }) {
   return (
     <Ventana titulo={"Nueva contraseña para " + u.nombre} onSubmit={async (v) => {
       await llamar("restablecer_clave", { p_id: u.id, p_clave: v.clave });
-      await d.recargar("registro_cambios");
+      await d.recargar("registro_cambios", "pedidos_clave");
       avisar("Contraseña cambiada");
     }}>
       <Campo label="Contraseña nueva (mín. 8)"><input type="password" name="clave" required minLength={8} autoComplete="new-password" /></Campo>
@@ -68,15 +69,29 @@ function NuevaClave({ u }: { u: Usuario }) {
 export function Usuarios() {
   const d = useDatos(), s = useSesion(), tema = useTema();
   const l = d.usuarios.filter((u) => !u.eliminado).sort((a, b) => Number(!a.activo) - Number(!b.activo) || PERFILES.indexOf(a.perfil) - PERFILES.indexOf(b.perfil) || a.nombre.localeCompare(b.nombre));
+  // Pedidos de «Olvidé mi contraseña» sin atender (el más reciente de cada persona)
+  const pedidos = new Map<string, string>();
+  for (const p of d.pedidos_clave) if (!p.atendido_en && (pedidos.get(p.usuario_id) || "") < p.creado_en) pedidos.set(p.usuario_id, p.creado_en);
+  const conPedido = l.filter((u) => pedidos.has(u.id) && u.activo && u.id !== s.usuario?.id);
   const empresasDe = (id: string) => d.usuario_empresas.filter((x) => x.usuario_id === id).map((x) => d.empresa(x.empresa_id)).filter(Boolean);
   return (
     <>
       <div className="encabezado"><div><h1>Usuarios</h1><p>Cada persona entra con su usuario y queda registrado lo que hace. Alta con «Nuevo usuario». Con «Dar de baja» la persona deja de poder ingresar; su historial se conserva. Un usuario dado de baja se puede eliminar.</p></div><span className="sp" />
         <button className="boton pri" onClick={() => abrir(<FormUsuario />)}>Nuevo usuario</button></div>
+      {conPedido.length > 0 && <section className="panel" id="pedidos-clave">
+        <h2 style={{ marginTop: 0 }}>Pidieron contraseña nueva</h2>
+        <p className="suave chico">Lo pidieron desde «Olvidé mi contraseña». Poné una contraseña nueva y pasásela a la persona en mano o por teléfono (no por un grupo). Después la puede cambiar en «Mi cuenta».</p>
+        <ul className="lista-pedidos">{conPedido.map((u) => <li key={u.id}>
+          <span><b>{u.nombre}</b> <span className="mono suave">{u.usuario}</span> <span className="chico suave">· {hace(pedidos.get(u.id))}</span></span>
+          <span className="botones">
+            <button className="boton chico pri" onClick={() => abrir(<NuevaClave u={u} />)}>Poner contraseña</button>
+            <button className="boton chico" onClick={async () => { await llamar("descartar_pedido_clave", { p_usuario: u.id }); await d.recargar("pedidos_clave"); avisar("Pedido descartado"); }}>Descartar</button>
+          </span></li>)}</ul>
+      </section>}
       <section className="panel"><div className="tabla"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Perfil</th><th>Empresas</th><th>Estado</th><th></th></tr></thead><tbody>
         {l.map((u) => (
           <tr key={u.id}>
-            <td>{u.nombre}{u.id === s.usuario?.id && <> <Pastilla c="info">Vos</Pastilla></>}{u.ejemplo && <> <Pastilla>Ejemplo</Pastilla></>}</td>
+            <td>{u.nombre}{u.id === s.usuario?.id && <> <Pastilla c="info">Vos</Pastilla></>}{u.ejemplo && <> <Pastilla>Ejemplo</Pastilla></>}{conPedido.includes(u) && <> <Pastilla c="alerta">Pidió contraseña</Pastilla></>}</td>
             <td className="mono">{u.usuario}</td><td>{tema.t(u.perfil)}</td>
             <td>{u.perfil === "jefe" ? "Todas" : <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{empresasDe(u.id).map((e) => <Emp key={e!.id} sigla={e!.sigla} nombre={e!.sigla} />)}</span>}</td>
             <td>{u.activo ? <Pastilla c="ok">Activo</Pastilla> : <Pastilla>De baja</Pastilla>}</td>

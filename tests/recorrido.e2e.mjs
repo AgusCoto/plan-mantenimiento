@@ -390,6 +390,30 @@ prueba("el jefe da de baja a un usuario (no puede ingresar más; el historial qu
 await jefe.click("tr:has-text('Lucas Paz') button:has-text('Reactivar')"); await jefe.click(".ventana button[type=submit]");
 prueba("y lo reactiva", await aviso(jefe, /reactivado/) && sql("select activo from usuarios where usuario = 'tecnico2'") === "t");
 
+console.log("Olvidé mi contraseña");
+sql(`select public._crear_usuario('olvido', 'Sara Olvido', 'tecnico', 'clave-vieja-1', null, array['${emp.INY}'::uuid])`);
+const olv = await como(null, true);
+await olv.goto(APP); await olv.waitForSelector("#l-u");
+await olv.fill("#l-u", "Olvido "); await olv.click("#l-olvide");
+prueba("el ingreso tiene «Olvidé mi contraseña» y pasa el usuario escrito", await olv.inputValue("#o-u") === "Olvido ");
+await olv.click("form button[type=submit]"); await olv.waitForSelector("#o-listo");
+prueba("el pedido le llega al jefe como aviso", sql("select count(*) from pedidos_clave p join usuarios u on u.id = p.usuario_id where u.usuario = 'olvido' and atendido_en is null") === "1"
+  && sql("select count(*) from avisos a join usuarios u on u.id = a.usuario_id where u.usuario = 'jefe' and a.tipo = 'pedido_clave'") === "1");
+await olv.click("#o-listo button"); await olv.click("#l-olvide"); await olv.fill("#o-u", "olvido"); await olv.click("form button[type=submit]"); await olv.waitForSelector("#o-listo");
+prueba("pedirlo de nuevo enseguida no repite el aviso", sql("select count(*) from avisos where tipo = 'pedido_clave'") === "1");
+await olv.click("#o-listo button"); await olv.click("#l-olvide"); await olv.fill("#o-u", "nadie-asi"); await olv.click("form button[type=submit]"); await olv.waitForSelector("#o-listo");
+prueba("con un usuario que no existe responde igual (no revela quién tiene cuenta)", sql("select count(*) from pedidos_clave") === "1");
+await jefe.goto(APP + "usuarios"); await jefe.waitForSelector("#pedidos-clave li:has-text('Sara Olvido')");
+prueba("el jefe ve el pedido en Usuarios y en el menú", /Pidió contraseña/.test(await jefe.textContent("tr:has-text('Sara Olvido')"))
+  && /1/.test(await jefe.textContent("nav a[href='/usuarios']")));
+await jefe.click("#pedidos-clave li:has-text('Sara Olvido') button:has-text('Poner contraseña')");
+await jefe.fill(".ventana input[name=clave]", "clave-olvido"); await jefe.click(".ventana button[type=submit]");
+prueba("al poner la contraseña nueva el pedido queda atendido", await aviso(jefe, /Contraseña cambiada/)
+  && sql("select count(*) from pedidos_clave where atendido_en is null") === "0" && await jefe.waitForSelector("#pedidos-clave", { state: "detached" }).then(() => true, () => false));
+await olv.click("#o-listo button"); await olv.fill("#l-u", "olvido"); await olv.fill("#l-p", "clave-olvido"); await olv.click("form button[type=submit]");
+prueba("y la persona ingresa con la contraseña nueva", await olv.waitForSelector("main h1, .op h1").then(() => true, () => false));
+await olv.context().close();
+
 console.log("Contratista cargado a mano, eliminar usuarios y siglas");
 await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.waitForSelector("select[name=contratista]");
 await jefe.selectOption("select[name=contratista]", "__nuevo__");
@@ -684,7 +708,7 @@ prueba("el operario hace el checklist de turno: el problema llega como reporte",
   && sql("select count(*) from reportes_falla where texto like 'Control con problema: Sin pérdidas de aceite%' and estado = 'nuevo'") === "1");
 prueba("y carga el horómetro", Number(sql("select horometro from equipos where codigo = 'INY-INY-001'")) === hIny + 8);
 await op.goto(APP + "reportar/" + idIny); await op.waitForSelector(".placa");
-prueba("al volver, figura que ya lo hizo hoy", /Checklist de inicio de turno hecho hoy/.test(await op.textContent("body")));
+prueba("al volver, figura que ya lo hizo hoy", await op.waitForFunction(() => /Checklist de inicio de turno hecho hoy/.test(document.body.textContent || ""), null, { timeout: 10000 }).then(() => true, () => false));
 
 for (let i = 0; i < 3; i++) sql(`insert into ordenes (equipo_id, titulo, tipo, numero) values ('${idG}', 'Corte de correa ${i}', 'correctiva', (select max(numero) + 1 from ordenes))`);
 const cierreCorr = sql("select f.id from fichas f join ordenes o on o.id = f.orden_id where f.es_cierre and o.tipo = 'correctiva' limit 1");

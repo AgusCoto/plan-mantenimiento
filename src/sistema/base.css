@@ -25,6 +25,7 @@
 .apariencia .previa { position: sticky; top: 90px; display: flex; flex-direction: column; gap: var(--e3); }
 @media (max-width: 1100px) { .apariencia { grid-template-columns: 1fr; } .apariencia .previa { position: static; } }
 html, body { min-height: 100%; margin: 0; }
+body { min-height: 100vh; min-height: 100dvh; }
 body { background: var(--fondo); color: var(--tinta); font-family: var(--f-texto); font-size: var(--t-base); line-height: 1.5; -webkit-text-size-adjust: 100%; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--barra); }
 h1, h2, h3 { font-family: var(--f-titulos); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
@@ -315,6 +316,17 @@ details.ayuda > div { padding: var(--e1) 0 var(--e2); color: var(--tinta); }
 
 /* ---------- Gestión: checklists, bloqueo, stock, programación ---------- */
 button.enlace { background: none; border: 0; padding: 0; color: var(--acento); text-decoration: underline; cursor: pointer; font: inherit; }
+.lista-pedidos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e2); }
+.lista-pedidos li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--e2); padding: var(--e2) 0; border-top: var(--borde) solid var(--linea); }
+#pedidos-clave { border-left: 4px solid var(--alerta); }
+.ingreso { max-width: 440px; min-height: 100dvh; box-sizing: border-box; justify-content: center; gap: var(--e4); padding-top: calc(var(--e5) + env(safe-area-inset-top, 0px)); }
+.ingreso-marca { display: flex; align-items: center; gap: var(--e3); }
+.ingreso-marca img { max-height: 64px; max-width: 160px; }
+.ingreso-nombre { font-family: var(--f-titulos); font-weight: 800; font-size: var(--t-2xl); line-height: 1.1; color: var(--tinta); }
+.ingreso-titulo h1 { margin: 0 0 var(--e1); }
+.ingreso-titulo p { margin: 0; }
+.ingreso-pie { text-align: center; margin: 0; }
+button.enlace.l-olvide { align-self: center; padding: var(--e2); min-height: 44px; font-weight: 600; }
 .pasos-editor { border: var(--borde) solid var(--linea); border-radius: var(--r-m); padding: var(--e2) var(--e3); display: flex; flex-direction: column; gap: var(--e2); margin: 0; min-width: 0; }
 .pasos-editor legend { font-weight: 600; padding: 0 var(--e1); }
 .paso-fila { display: flex; gap: var(--e2); align-items: center; flex-wrap: wrap; }

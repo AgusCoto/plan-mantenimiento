@@ -446,5 +446,19 @@ console.log("Bloqueo de energías");
 r = await jefe.from("equipos").update({ bloqueo: { energias: [{ tipo: "electrica", punto: "Tablero TG-3, llave Q5" }], epp: "Guantes dieléctricos" } }).eq("id", comp2.id).select(); prueba("el jefe carga el procedimiento de bloqueo del equipo", filas(r) === 1, r.error);
 r = await enc.from("equipos").update({ bloqueo: null }).eq("id", comp2.id).select(); prueba("el encargado no lo cambia", no(r), r);
 
+console.log("Olvidé mi contraseña");
+r = await anon.rpc("pedir_nueva_clave", { p_usuario: " Operario " }); prueba("sin sesión se puede pedir una contraseña nueva", !r.error, r.error);
+prueba("queda el pedido y le llega el aviso al jefe", sql("select count(*) from pedidos_clave where atendido_en is null") === "1"
+  && sql(`select count(*) from avisos where usuario_id = '${jefe.uid}' and tipo = 'pedido_clave'`) === "1");
+r = await anon.rpc("pedir_nueva_clave", { p_usuario: "operario" }); prueba("pedirlo otra vez enseguida no duplica", !r.error && sql("select count(*) from pedidos_clave") === "1", r.error);
+r = await anon.rpc("pedir_nueva_clave", { p_usuario: "no-existe" }); prueba("un usuario inexistente responde igual (sin revelar nada)", !r.error && sql("select count(*) from pedidos_clave") === "1", r.error);
+r = await anon.rpc("pedir_nueva_clave", { p_usuario: "operario2" }); prueba("un usuario dado de baja tampoco genera pedido", !r.error && sql("select count(*) from pedidos_clave") === "1", r.error);
+r = await anon.from("pedidos_clave").select("*"); prueba("sin sesión no se ven los pedidos", no(r), r);
+r = await enc.from("pedidos_clave").select("*"); prueba("el encargado no los ve", no(r), r);
+r = await jefe.from("pedidos_clave").select("*"); prueba("el jefe sí", filas(r) === 1, r);
+r = await anon.from("pedidos_clave").insert({ usuario_id: jefe.uid }).select(); prueba("no se cargan a mano", !!r.error, r);
+r = await enc.rpc("descartar_pedido_clave", { p_usuario: op.uid }); prueba("el encargado no los descarta", !!r.error, r);
+r = await jefe.rpc("restablecer_clave", { p_id: op.uid, p_clave: "clave-operario" }); prueba("al ponerle la contraseña nueva el pedido queda atendido", !r.error && sql("select count(*) from pedidos_clave where atendido_en is null") === "0", r.error);
+
 console.log(`\n${ok} correctas, ${mal} con problemas`);
 process.exit(mal ? 1 : 0);

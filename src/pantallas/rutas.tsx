@@ -33,7 +33,7 @@ export interface Seccion { titulo: string; items: ItemMenu[] }
 
 const MANT: Perfil[] = ["jefe", "encargado", "tecnico"];
 const TODOS: Perfil[] = ["jefe", "encargado", "tecnico", "direccion", "operario"];
-export interface Contadores { nuevos: number; compras: number; prestamos: number; preventivos: number; stock?: number; vencimientos?: number; gestion?: boolean }
+export interface Contadores { nuevos: number; compras: number; prestamos: number; preventivos: number; stock?: number; vencimientos?: number; usuarios?: number; gestion?: boolean }
 
 export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
   return [
@@ -71,7 +71,7 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
     ] },
     { titulo: "Ajustes", items: [
       { a: "/apariencia", texto: "Configuración", ico: "configuracion", perfiles: ["jefe"] },
-      { a: "/usuarios", texto: "Usuarios y permisos", ico: "usuarios", perfiles: ["jefe"] },
+      { a: "/usuarios", texto: "Usuarios y permisos", ico: "usuarios", insignia: c.usuarios, perfiles: ["jefe"] },
       { a: "#cuenta", texto: "Mi cuenta", ico: "persona", perfiles: TODOS, accion: "cuenta" },
       { a: "#salir", texto: "Cerrar sesión", ico: "salir", perfiles: TODOS, accion: "salir" },
       { a: "/ayuda", texto: "¿Dónde está cada cosa?", ico: "pregunta", perfiles: TODOS },
