@@ -1,11 +1,12 @@
-// Campanita de avisos (en la barra) y activación de las notificaciones push en este celular.
-import { useEffect, useState } from "react";
+// Campanita de avisos (en la barra), avisos emergentes y activación de las notificaciones push en este celular.
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDatos } from "../datos/store";
 import { useSesion } from "../datos/sesion";
 import { sb } from "../datos/supabase";
 import { activarPush, desactivarPush, estadoPush, esIPhone, type EstadoPush } from "../datos/push";
 import { Ventana, abrir, avisar, cerrar } from "./ui";
+import type { Aviso } from "../datos/tipos";
 import { hace, fdt } from "./formato";
 import { Ico } from "../sistema/iconos";
 
@@ -44,15 +45,33 @@ export function PanelPush() {
 
 function ListaAvisos() {
   const d = useDatos(), nav = useNavigate();
+  const [ocupado, setOcupado] = useState(false);
   const l = d.avisos.slice(0, 60);
   const ir = (url: string | null) => { cerrar(); if (url) nav(url); };
+  // Cada uno borra sus avisos (de a uno, los leídos o todos)
+  async function borrar(ids: number[], msg: string) {
+    if (!ids.length) return;
+    setOcupado(true);
+    const { error } = await sb().from("avisos").delete().in("id", ids);
+    setOcupado(false);
+    if (error) { avisar("No se pudieron borrar. Intentá de nuevo con señal."); return; }
+    await d.recargar("avisos"); avisar(msg);
+  }
+  const leidos = d.avisos.filter((a) => a.leido_en).map((a) => a.id);
   return (
     <Ventana titulo="Avisos">
       <PanelPush />
-      {l.length ? <div className="lista" style={{ marginTop: "var(--e3)" }}>{l.map((a) => (
-        <button key={a.id} className="item" onClick={() => ir(a.url)} style={{ textAlign: "left", width: "100%", font: "inherit", color: "inherit", background: a.leido_en ? "none" : "var(--acento-suave)", cursor: "pointer" }}>
-          <div className="cuerpo-item"><div className="t">{a.titulo}</div><div className="meta"><span title={fdt(a.creado_en)}>{hace(a.creado_en)}</span>{a.cuerpo && <span>{a.cuerpo}</span>}</div></div>
-        </button>))}</div> : <p className="vacio">Todavía no hay avisos.</p>}
+      {l.length > 0 && <div className="botones" style={{ marginTop: "var(--e3)" }}>
+        {leidos.length > 0 && leidos.length < d.avisos.length && <button type="button" className="boton chico" id="av-borrar-leidos" disabled={ocupado} onClick={() => borrar(leidos, "Avisos leídos borrados")}>Borrar los leídos</button>}
+        <button type="button" className="boton chico peligro" id="av-borrar-todos" disabled={ocupado} onClick={() => borrar(d.avisos.map((a) => a.id), "Avisos borrados")}>Borrar todos</button>
+      </div>}
+      {l.length ? <div className="lista lista-avisos" style={{ marginTop: "var(--e2)" }}>{l.map((a) => (
+        <div key={a.id} className="item aviso-fila" style={{ background: a.leido_en ? "none" : "var(--acento-suave)" }}>
+          <button type="button" className="aviso-ir" onClick={() => ir(a.url)}>
+            <div className="cuerpo-item"><div className="t">{a.titulo}</div><div className="meta"><span title={fdt(a.creado_en)}>{hace(a.creado_en)}</span>{a.cuerpo && <span>{a.cuerpo}</span>}</div></div>
+          </button>
+          <button type="button" className="aviso-borrar" aria-label={"Borrar el aviso «" + a.titulo + "»"} title="Borrar" disabled={ocupado} onClick={() => borrar([a.id], "Aviso borrado")}>×</button>
+        </div>))}</div> : <p className="vacio">No hay avisos.</p>}
     </Ventana>
   );
 }
@@ -67,4 +86,64 @@ export function Campanita() {
       if (sinLeer) { await sb().rpc("marcar_avisos_leidos", { p_hasta: d.avisos[0]?.id ?? null }); setTimeout(() => d.recargar("avisos"), 1500); }
     }}><Ico n="aviso" />{sinLeer > 0 && <span className="insignia">{sinLeer > 99 ? "99+" : sinLeer}</span>}</button>
   );
+}
+
+/** Avisos emergentes: cuando llega un aviso nuevo con la app abierta aparece una tarjeta arriba (y una notificación
+ *  del sistema si la app está en segundo plano y este celular no recibe las push del servidor).
+ *  Al abrir la app, si hay avisos sin leer, se muestra un resumen una vez por sesión. */
+export function Emergentes() {
+  const d = useDatos(), nav = useNavigate(), s = useSesion();
+  const [l, setL] = useState<{ k: string; id?: number; titulo: string; cuerpo?: string | null; url?: string | null; urgente?: boolean; lista?: boolean }[]>([]);
+  const visto = useRef<number | null>(null);
+  const cargo = d.cargado;
+  useEffect(() => {
+    if (!cargo) return;
+    const max = d.avisos.reduce((m, a) => Math.max(m, a.id), 0);
+    if (visto.current === null) {
+      visto.current = max;
+      // Resumen al abrir (una vez por sesión del navegador)
+      const sinLeer = d.avisos.filter((a) => !a.leido_en);
+      let ya = false; try { ya = sessionStorage.getItem("mant-resumen-avisos") === "1"; sessionStorage.setItem("mant-resumen-avisos", "1"); } catch { /* */ }
+      if (sinLeer.length && !ya) setL([{ k: "resumen", lista: true, titulo: sinLeer.length === 1 ? "Tenés 1 aviso sin leer" : `Tenés ${sinLeer.length} avisos sin leer`,
+        cuerpo: sinLeer.slice(0, 3).map((a) => "• " + a.titulo).join("\n") }]);
+      return;
+    }
+    // Lo que ya se leyó (por ejemplo, al abrir la campanita) deja de mostrarse
+    const sinLeer = new Set(d.avisos.filter((a) => !a.leido_en).map((a) => a.id));
+    setL((x) => { const y = x.filter((e) => (e.id ? sinLeer.has(e.id) : !e.lista || sinLeer.size > 0)); return y.length === x.length ? x : y; });
+    const nuevos = d.avisos.filter((a) => a.id > visto.current! && !a.leido_en).sort((a, b) => a.id - b.id);
+    visto.current = Math.max(visto.current, max);
+    if (!nuevos.length) return;
+    setL((x) => [...x, ...nuevos.map((a) => ({ k: "a" + a.id, id: a.id, titulo: a.titulo, cuerpo: a.cuerpo, url: a.url, urgente: a.tipo === "maquina_parada" }))].slice(-4));
+    if (document.visibilityState === "hidden") notificarSistema(nuevos);
+  }, [d.avisos, cargo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // Las comunes se van solas a los 10 segundos; las urgentes quedan hasta cerrarlas
+    if (!l.some((x) => !x.urgente)) return;
+    const t = setTimeout(() => setL((x) => { const i = x.findIndex((y) => !y.urgente); return i < 0 ? x : x.filter((_, j) => j !== i); }), 10000);
+    return () => clearTimeout(t);
+  }, [l]);
+  if (s.usuario?.perfil === "operario" || !l.length) return null;
+  const quitar = (k: string) => setL((x) => x.filter((y) => y.k !== k));
+  return (
+    <div className="emergentes" role="region" aria-label="Avisos nuevos">
+      {l.map((x) => (
+        <div key={x.k} className={"emergente" + (x.urgente ? " urgente" : "")} role="alert">
+          <button type="button" className="emergente-cuerpo" onClick={() => { quitar(x.k); if (x.lista) abrir(<ListaAvisos />); else if (x.url) nav(x.url); }}>
+            <Ico n="aviso" /><span><b>{x.titulo}</b>{x.cuerpo && <small>{x.cuerpo}</small>}</span>
+          </button>
+          <button type="button" className="emergente-cerrar" aria-label="Cerrar" onClick={() => quitar(x.k)}>×</button>
+        </div>))}
+    </div>
+  );
+}
+
+async function notificarSistema(nuevos: Aviso[]) {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted" || !("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return;
+    if (await reg.pushManager?.getSubscription()) return;   // ya le llega la push del servidor
+    for (const a of nuevos.slice(-3)) await reg.showNotification(a.titulo, { body: a.cuerpo || "", tag: "aviso-" + a.id, data: { url: a.url || "/" } });
+  } catch { /* sin notificaciones del sistema: queda la tarjeta y la campanita */ }
 }

@@ -71,9 +71,10 @@ En **Project Settings → API** (o **API Keys**) están:
 |---|---|---|
 | **Project URL** (`https://xxxx.supabase.co`) | No | GitHub (secreto `SUPABASE_URL`), `avisos-activar.sql` |
 | **anon / publishable key** | **No**: es pública por diseño (los permisos los controla la base) | GitHub (secreto `SUPABASE_ANON_KEY`), `avisos-activar.sql` |
-| **service_role / secret key** | **Sí. Nunca** en la app, en GitHub ni en un chat | No se usa en ningún lado: la función de avisos la recibe sola de Supabase |
+| **service_role / secret key** | **Sí. Nunca** en la app, en GitHub ni en un chat | No se usa en ningún lado: las funciones de avisos y de recuperar la contraseña la reciben solas de Supabase |
 | **Contraseña de la base** | **Sí** | Solo para entrar al SQL Editor o a la CLI |
 | **Clave privada VAPID** (avisos) | **Sí** | Solo en los secretos de la función «avisos» de Supabase |
+| **Clave de Brevo** (mails para recuperar la contraseña) | **Sí** | Solo en los secretos de la función «recuperar-clave» de Supabase |
 | **Clave pública VAPID** | No | GitHub (variable `VAPID_PUBLIC_KEY`) y secretos de la función |
 
 El archivo `.env.example` tiene la lista de variables de la app. Para trabajar en tu computadora, copialo como `.env.local` y completalo (está en `.gitignore`: no se sube).
@@ -104,7 +105,22 @@ Esto crea las tablas, permisos, reglas, buckets de Storage (`adjuntos`, `documen
 
 Se ingresa con **usuario** (no con email). Si migrás desde W-Main, tu administrador ya queda como jefe (ver punto 11).
 
-**Olvidé mi contraseña.** En la pantalla de ingreso, la persona toca **Olvidé mi contraseña** y escribe su usuario. Como los usuarios no tienen email, no se manda ningún enlace: al jefe le llega un aviso y en **Usuarios** aparece el recuadro **Pidieron contraseña nueva** (con la cantidad en el menú). Con **Poner contraseña** le asignás una nueva y se la pasás en persona; el pedido queda atendido. La pantalla responde igual aunque el usuario no exista, para no revelar quién tiene cuenta, y no repite el aviso si se pide varias veces en la misma hora. Necesita la migración `20261214000100_olvide_clave.sql` (SQL Editor → pegar → Run); sin ella, la app le dice a la persona que se lo pida al jefe en persona. Si el que se olvidó es el jefe y no hay otro jefe que se la cambie, se resuelve desde Supabase → **SQL Editor** (reemplazá `<usuario>` y `<clave nueva>`, mínimo 8 caracteres), y después cambiala en **Mi cuenta**:
+**Olvidé mi contraseña.** En la pantalla de ingreso, la persona toca **Olvidé mi contraseña** y escribe su usuario o su mail.
+
+- **Si tiene mail cargado** (cada uno lo pone en **Mi cuenta**, o el jefe en **Usuarios → Editar**), le llega un mail con un enlace para poner una contraseña nueva. El enlace vence en 1 hora y sirve una sola vez; se mandan como mucho 3 por hora a la misma persona. Los mails solo los ven la propia persona y el jefe.
+- **Si no tiene mail**, al jefe le llega un aviso y en **Usuarios** aparece el recuadro **Pidieron contraseña nueva** (con la cantidad en el menú). Con **Poner contraseña** le asignás una nueva y se la pasás en persona; el pedido queda atendido. El aviso no le llega a quien lo pidió: si el que se olvidó es el único jefe, nadie lo recibe (por eso conviene que el jefe cargue su mail).
+
+La pantalla responde igual aunque el usuario no exista, para no revelar quién tiene cuenta. Necesita las migraciones `20261214000100_olvide_clave.sql` y `20261215000100_mail_recuperacion.sql` (SQL Editor → pegar → Run) y, para el mail, la función `recuperar-clave` (ver abajo). Sin la función, se avisa al jefe como antes.
+
+**Recuperar la contraseña por mail (Brevo, gratis, 300 mails por día)** — una sola vez:
+
+1. Creá una cuenta en **brevo.com**. En **Senders, Domains & Dedicated IPs → Senders → Add a sender**, cargá el mail desde el que van a salir los correos (por ejemplo, un Gmail de la empresa) y confirmalo con el mail que te llega.
+2. En **SMTP & API → API Keys → Generate a new API key**, creá una clave y copiala. Es secreta: no la pegues en GitHub, en Vercel ni en un chat.
+3. Supabase → **Edge Functions → Deploy a new function → Via Editor**. Nombre: `recuperar-clave`. Pegá el contenido de `supabase/functions/recuperar-clave/index.ts` y **Deploy**. En los ajustes de la función, desactivá **Verify JWT (Enforce JWT verification)**: la llama la pantalla de ingreso, sin sesión. (Con la CLI: `npx supabase functions deploy recuperar-clave --no-verify-jwt`.)
+4. **Edge Functions → Secrets**: `BREVO_API_KEY` = la clave del punto 2, `BREVO_REMITENTE` = el mail del punto 1, y `APP_URL` = `https://weizur-main.vercel.app` (si la dirección de la app cambia, cambiá este secreto).
+5. Probalo: cargá tu mail en **Mi cuenta**, cerrá sesión, tocá **Olvidé mi contraseña** y escribí tu usuario. Si no llega, mirá **Edge Functions → recuperar-clave → Logs** (y la carpeta de correo no deseado).
+
+Si el jefe no cargó su mail y se olvidó la contraseña, se resuelve desde Supabase → **SQL Editor** (reemplazá `<usuario>` y `<clave nueva>`, mínimo 8 caracteres), y después cambiala en **Mi cuenta**:
 
 ```sql
 update auth.users set encrypted_password = extensions.crypt('<clave nueva>', extensions.gen_salt('bf', 10))
@@ -170,10 +186,14 @@ Los avisos siempre se ven en la **campanita** de la app. Para que además llegue
 1. **Claves VAPID** — en una computadora con Node instalado: `npx web-push generate-vapid-keys`. Da una **clave pública** y una **privada**.
 2. **Publicar la función** — Supabase → **Edge Functions** → **Deploy a new function → Via Editor**. Nombre: `avisos`. Pegá el contenido de `supabase/functions/avisos/index.ts` y **Deploy**. En los ajustes de la función, desactivá **Verify JWT (Enforce JWT verification)**: la llama la propia base; solo envía lo que esté pendiente.
    (Con la CLI: `npx supabase functions deploy avisos --no-verify-jwt`.)
-3. **Secretos de la función** — **Edge Functions → Secrets** (o **Manage secrets**): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` = la dirección de la app (`https://aguscoto.github.io/plan-mantenimiento/`).
+3. **Secretos de la función** — **Edge Functions → Secrets** (o **Manage secrets**): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` = la dirección de la app (`https://weizur-main.vercel.app`).
 4. **Conectar la base con la función** — SQL Editor: pegá `supabase/avisos-activar.sql`, reemplazá la URL del proyecto y la clave pública, y **Run**. Al final muestra lo configurado y las dos tareas programadas (avisos diarios a las 8 y reintentos cada 5 minutos).
-5. **GitHub** — cargá la variable `VAPID_PUBLIC_KEY` (la clave pública, punto 6) y volvé a publicar (**Actions → Publicar la app → Run workflow**).
+5. **Vercel** — **Settings → Environment Variables**: `VITE_VAPID_PUBLIC_KEY` = la clave pública del punto 1, y volvé a publicar (**Deployments → ⋯ → Redeploy**). (En GitHub Pages es la variable `VAPID_PUBLIC_KEY`.) Sin esta clave, **Mi cuenta** dice «Las notificaciones push todavía no están configuradas».
 6. **En cada celular** — **Mi cuenta** (o la campanita) → **Activar avisos en este celular**.
+
+**Con la app abierta**, cada aviso nuevo aparece además como tarjeta emergente arriba de la pantalla: tocándola vas a lo que avisa; las de máquina parada quedan hasta cerrarlas. Al abrir la app, si hay avisos sin leer, se muestra un resumen. Si el celular tiene permiso de notificaciones pero no recibe las push del servidor, la app abierta en segundo plano igual muestra la notificación del sistema.
+
+**Borrar avisos**: en la campanita, la **×** de cada aviso lo borra; también están **Borrar los leídos** y **Borrar todos**. Cada uno borra solo los suyos (migración `20261215000200_borrar_avisos.sql`).
 
 **iPhone**: los avisos llegan solo con la app instalada en la pantalla de inicio (Safari → Compartir → **Agregar a inicio**) y con iOS 16.4 o más nuevo. La app muestra esta guía cuando hace falta.
 
@@ -182,7 +202,7 @@ Qué avisa y a quién (siempre solo a quien tiene acceso a la empresa del equipo
 | Aviso | Para |
 |---|---|
 | Máquina parada | Jefe, encargados y técnicos |
-| Reporte nuevo (sin parada) | Jefe y encargados |
+| Reporte de falla nuevo (sin parada), por ejemplo de un operario | Jefe y encargados |
 | Orden asignada | El técnico asignado |
 | Compra por aprobar | Jefe |
 | Compra aprobada/rechazada | Quien la pidió |
@@ -343,12 +363,13 @@ Supabase local: `npx supabase@2.58.5 init`, copiar `supabase/migrations/*` a la 
 
 | Prueba | Comando (con `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DB_URL` definidos) |
 |---|---|
-| Permisos de cada perfil (304 casos) | `npm run test:permisos` (base recién reseteada) |
+| Permisos de cada perfil (331 casos) | `npm run test:permisos` (base recién reseteada) |
 | Función de avisos | `SERVICE_ROLE_KEY=… npm run test:avisos` (después de la de permisos) |
+| Función de recuperar la contraseña por mail | `SERVICE_ROLE_KEY=… npm run test:recuperar` (después de la de permisos) |
 | Datos de ejemplo | `npm run test:ejemplo` (base recién reseteada) |
 | Recorrido completo en el navegador | `APP_URL=http://localhost:5173/ npm run test:e2e [carpeta-capturas]` (base recién reseteada y `npm run dev` andando) |
 
-La de permisos, la de avisos y la de ejemplo corren solas en GitHub (tarea **Pruebas**).
+La de permisos, las de las funciones y la de ejemplo corren solas en GitHub (tarea **Pruebas**).
 
 ## 16. Estructura
 
@@ -364,6 +385,7 @@ supabase/
   instalar.sql    todas las migraciones juntas para el SQL Editor (se genera con npm run sql)
   primera-cuenta.sql · avisos-activar.sql
   functions/avisos/   envío de notificaciones push (Edge Function)
+  functions/recuperar-clave/   mail para recuperar la contraseña (Edge Function, con Brevo)
   tests/          pruebas de permisos, avisos y datos de ejemplo
   w-main-anterior/    esquema de W-Main (referencia para la migración)
 tests/            recorrido completo en el navegador (Playwright)

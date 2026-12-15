@@ -12,8 +12,8 @@ import { Ico } from "./sistema/iconos";
 import { Avisos, Ventanas, abrir, confirmar } from "./comun/ui";
 import { estadoCola } from "./datos/cola";
 import { EstadoConexion } from "./comun/conexion";
-import { Campanita } from "./comun/avisos";
-import { Ingreso } from "./pantallas/Ingreso";
+import { Campanita, Emergentes } from "./comun/avisos";
+import { Ingreso, RecuperarConEnlace } from "./pantallas/Ingreso";
 import { MiCuenta } from "./pantallas/MiCuenta";
 import { Inicio } from "./pantallas/Inicio";
 import { Apariencia } from "./pantallas/apariencia/Apariencia";
@@ -48,8 +48,11 @@ function SinConfiguracion() {
 
 function Raiz() {
   const s = useSesion();
-  const loc = useLocation();
+  const loc = useLocation(), nav = useNavigate();
   if (!configurado) return <SinConfiguracion />;
+  // Enlace de «Olvidé mi contraseña» que llegó por mail
+  const q = new URLSearchParams(loc.search), token = q.get("recuperar");
+  if (token) return <RecuperarConEnlace token={token} usuario={q.get("u") || ""} alTerminar={() => nav(loc.pathname, { replace: true })} />;
   if (!s.listo) return <div className="cargando">Cargando…</div>;
   if (!s.usuario) return <Ingreso volverA={loc.pathname + loc.search} />;
   return (
@@ -57,6 +60,7 @@ function Raiz() {
       <SincronizarEmpresas />
       <Marco perfil={s.usuario.perfil} />
       <Ventanas />
+      <Emergentes />
     </DatosProvider>
   );
 }

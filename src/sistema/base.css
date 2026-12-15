@@ -293,7 +293,7 @@ details.ayuda summary { cursor: pointer; font-weight: 600; min-height: 40px; dis
 details.ayuda > div { padding: var(--e1) 0 var(--e2); color: var(--tinta); }
 /* Informes impresos: solo el contenido */
 @media print {
-  .barra, .menu, .nav-abajo, .cajon, .no-imprimir, .aviso-flotante { display: none !important; }
+  .barra, .menu, .nav-abajo, .cajon, .no-imprimir, .aviso-flotante, .emergentes { display: none !important; }
   .cuerpo { display: block !important; } body, html { background: #fff !important; }
   .panel { break-inside: avoid; box-shadow: none !important; }
 }
@@ -358,3 +358,24 @@ tr.mal td { color: var(--critico); }
 .sin-programar .lista { max-height: 70vh; overflow: auto; }
 .pareto .barra-fila { grid-template-columns: minmax(110px, 38%) 1fr auto; }
 .pareto .barra-fila > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Lista de avisos: tocar el aviso lleva a lo que avisa; la × lo borra */
+.aviso-fila { align-items: stretch; gap: var(--e2); padding-left: var(--e2); border-radius: var(--r-m); }
+.aviso-ir { flex: 1; min-width: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; display: flex; }
+.aviso-borrar { flex: none; width: 44px; min-height: 44px; border: 0; background: none; color: var(--tinta-suave); font-size: 1.5rem; line-height: 1; cursor: pointer; border-radius: var(--r-m); }
+.aviso-borrar:hover, .aviso-borrar:focus-visible { background: var(--fondo); color: var(--critico); }
+
+/* Avisos emergentes cuando llega uno nuevo con la app abierta: abajo a la derecha en la computadora, arriba en el celular */
+.emergentes { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: 16px; left: auto; z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 24px)); pointer-events: none; }
+.emergente { pointer-events: auto; display: flex; align-items: stretch; background: var(--superficie); color: var(--tinta); border: var(--borde) solid var(--linea); border-left: 4px solid var(--acento); border-radius: var(--r-m); box-shadow: 0 6px 24px rgb(0 0 0 / .18); animation: emerger .2s ease-out; }
+.emergente.urgente { border-left-color: var(--critico); }
+.emergente-cuerpo { flex: 1; min-width: 0; display: flex; gap: var(--e2); align-items: flex-start; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 12px 4px 12px 12px; cursor: pointer; }
+.emergente-cuerpo > svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--acento); }
+.emergente.urgente .emergente-cuerpo > svg { color: var(--critico); }
+body:has(.ventana) .emergentes { display: none; }
+.emergente-cuerpo > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.emergente-cuerpo small { color: var(--tinta-suave); font-size: var(--t-s); white-space: pre-line; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.emergente-cerrar { flex: none; width: 44px; border: 0; background: none; color: var(--tinta-suave); font-size: 1.4rem; cursor: pointer; }
+@keyframes emerger { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .emergente { animation: none; } }
+@media (max-width: 600px) { .emergentes { top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: auto; left: 12px; right: 12px; width: auto; } }

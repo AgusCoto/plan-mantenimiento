@@ -99,12 +99,13 @@ export interface Aviso { id: number; usuario_id: string; tipo: string; titulo: s
 
 /** Pedido de contraseña nueva hecho desde la pantalla de ingreso («Olvidé mi contraseña»). */
 export interface PedidoClave { id: string; usuario_id: string; creado_en: string; atendido_en: string | null }
+export interface MailUsuario { usuario_id: string; email: string; actualizado_en: string }
 
 export interface Datos {
   empresas: Empresa[]; usuarios: Usuario[]; usuario_empresas: UsuarioEmpresa[]; areas: Area[]; tipos_equipo: TipoEquipo[]; listas: ItemLista[]; config: Config[];
   proveedores: Proveedor[]; equipos: Equipo[]; equipo_alias: Alias[]; documentos: Documento[]; movimientos_equipo: Movimiento[]; reportes_falla: Reporte[];
   ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[]; facturacion: Facturacion[];
   mediciones: Medicion[]; repuestos: Repuesto[]; movimientos_stock: MovStock[]; analisis_falla: Analisis[]; plantillas_preventivo: Plantilla[]; vencimientos: Vencimiento[];
-  pedidos_clave: PedidoClave[];
+  pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[];
 }
 export type Tabla = keyof Datos;

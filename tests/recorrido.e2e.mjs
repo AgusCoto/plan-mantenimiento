@@ -413,6 +413,49 @@ prueba("al poner la contraseña nueva el pedido queda atendido", await aviso(jef
 await olv.click("#o-listo button"); await olv.fill("#l-u", "olvido"); await olv.fill("#l-p", "clave-olvido"); await olv.click("form button[type=submit]");
 prueba("y la persona ingresa con la contraseña nueva", await olv.waitForSelector("main h1, .op h1").then(() => true, () => false));
 await olv.context().close();
+const olvPc = await como("olvido");
+await olvPc.click("button:visible:has-text('Mi cuenta')"); await olvPc.waitForSelector("#c-mail");
+await olvPc.fill("#c-mail", "Sara.Olvido@Ejemplo.com"); await olvPc.click(".ventana button[type=submit]"); await aviso(olvPc, /Preferencias guardadas/);
+prueba("cada uno carga su mail en «Mi cuenta»", sql("select m.email from mails_usuarios m join usuarios u on u.id = m.usuario_id where u.usuario = 'olvido'") === "sara.olvido@ejemplo.com");
+await jefe.goto(APP + "usuarios"); await jefe.waitForSelector("tr:has-text('Sara Olvido')");
+prueba("el jefe ve el mail en Usuarios", await jefe.waitForSelector("tr:has-text('Sara Olvido') :text('sara.olvido@ejemplo.com')", { timeout: 8000 }).then(() => true, () => false));
+await olvPc.context().close();
+// El enlace que manda la función «recuperar-clave» por mail (acá se crea directo en la base)
+const codigo = sql("select token from public.preparar_recuperacion('sara.olvido@ejemplo.com')");
+const rec = await como(null, true);
+await rec.goto(APP + "?recuperar=" + codigo + "&u=olvido"); await rec.waitForSelector("#r-nueva");
+prueba("el enlace del mail abre «Contraseña nueva» para ese usuario", /olvido/.test(await rec.textContent(".ingreso-titulo")));
+await rec.fill("#r-nueva", "clave-por-mail"); await rec.fill("#r-repetir", "otra-cosa"); await rec.click("form button[type=submit]");
+prueba("avisa si las dos contraseñas no coinciden", /no coinciden/.test(await rec.textContent("#r-err")));
+await rec.fill("#r-repetir", "clave-por-mail"); await rec.click("form button[type=submit]"); await rec.waitForSelector("#r-listo");
+await rec.click("#r-listo button"); await rec.waitForSelector("#l-u");
+prueba("después vuelve al ingreso, sin el código en la dirección", !/recuperar=/.test(rec.url()));
+await rec.fill("#l-u", "olvido"); await rec.fill("#l-p", "clave-por-mail"); await rec.click("form button[type=submit]");
+prueba("y se ingresa con la contraseña puesta desde el mail", await rec.waitForSelector("main h1, .op h1").then(() => true, () => false));
+await rec.goto(APP + "?recuperar=" + codigo + "&u=olvido"); await rec.waitForSelector("#r-nueva");
+await rec.fill("#r-nueva", "clave-de-nuevo"); await rec.fill("#r-repetir", "clave-de-nuevo"); await rec.click("form button[type=submit]");
+prueba("el mismo enlace no sirve dos veces", await rec.waitForSelector("#r-err:has-text('venció o ya se usó')").then(() => true, () => false));
+await rec.context().close();
+
+console.log("Avisos emergentes y borrar avisos");
+await jefe.goto(APP); await jefe.waitForSelector("main h1");
+const idJefeAv = sql("select id from usuarios where usuario = 'jefe'");
+sql(`insert into avisos (usuario_id, tipo, titulo, cuerpo, url) values ('${idJefeAv}', 'reporte_nuevo', 'Reporte de falla: PRUEBA-01', 'Pierde aceite · Lucía', '/reportes')`);
+prueba("al llegar un aviso con la app abierta aparece arriba", await jefe.waitForSelector(".emergente:has-text('PRUEBA-01')", { timeout: 15000 }).then(() => true, () => false));
+await jefe.click(".emergente:has-text('PRUEBA-01') .emergente-cuerpo");
+prueba("tocarlo lleva a lo que avisa y se cierra", /\/reportes/.test(jefe.url()) && !(await jefe.$(".emergente:has-text('PRUEBA-01')")));
+sql(`insert into avisos (usuario_id, tipo, titulo) values ('${idJefeAv}', 'maquina_parada', 'Máquina parada: PRUEBA-02')`);
+await jefe.waitForSelector(".emergente.urgente:has-text('PRUEBA-02')", { timeout: 15000 });
+await jefe.click(".emergente:has-text('PRUEBA-02') .emergente-cerrar");
+prueba("la de máquina parada es urgente y se cierra con la ×", !(await jefe.$(".emergente:has-text('PRUEBA-02')")));
+await jefe.click(".campanita"); await jefe.waitForSelector(".aviso-fila:has-text('PRUEBA-01')");
+await jefe.click(".aviso-fila:has-text('PRUEBA-01') .aviso-borrar"); await aviso(jefe, /Aviso borrado/);
+prueba("cada aviso se borra con la ×", sql("select count(*) from avisos where titulo like '%PRUEBA-01'") === "0" && sql("select count(*) from avisos where titulo like '%PRUEBA-02'") === "1");
+const otrosAvisos = sql(`select count(*) from avisos where usuario_id <> '${idJefeAv}'`);
+await jefe.click("#av-borrar-todos"); await aviso(jefe, /Avisos borrados/);
+prueba("«Borrar todos» deja la campanita vacía y no toca los de los demás", sql(`select count(*) from avisos where usuario_id = '${idJefeAv}'`) === "0"
+  && sql(`select count(*) from avisos where usuario_id <> '${idJefeAv}'`) === otrosAvisos && await jefe.waitForSelector(".ventana .vacio").then(() => true, () => false));
+await jefe.keyboard.press("Escape");
 
 console.log("Contratista cargado a mano, eliminar usuarios y siglas");
 await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.waitForSelector("select[name=contratista]");
@@ -483,7 +526,7 @@ await tec.click(".campanita"); await tec.waitForSelector(".ventana:has-text('Avi
 const textoAvisos = await tec.textContent(".ventana");
 prueba("ve «Máquina parada» y la orden que le asignaron", /Máquina parada: INY-INY-001/.test(textoAvisos) && /Te asignaron la OT-0001/.test(textoAvisos), textoAvisos.slice(0, 300));
 await foto(tec, "50-avisos");
-await tec.click(".ventana button.item:has-text('Te asignaron la OT-0001')"); await tec.waitForURL(/\/ordenes\//);
+await tec.click(".ventana .aviso-fila:has-text('Te asignaron la OT-0001') .aviso-ir"); await tec.waitForURL(/\/ordenes\//);
 prueba("tocar un aviso lleva a la orden", /\/ordenes\/[0-9a-f-]{36}$/.test(tec.url()));
 await tec.waitForTimeout(2500); await tec.reload(); await tec.waitForSelector(".campanita");
 prueba("al abrirlos quedan leídos", !(await tec.$(".campanita .insignia")));

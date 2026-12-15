@@ -18,20 +18,23 @@ function FormUsuario({ u }: { u?: Usuario }) {
   const yo = !!u && u.id === s.usuario?.id;
   const [perfil, setPerfil] = useState<Perfil>(u?.perfil || "operario");
   const actuales = new Set(d.usuario_empresas.filter((x) => x.usuario_id === u?.id).map((x) => x.empresa_id));
+  const mailActual = (u && d.mails_usuarios.find((m) => m.usuario_id === u.id)?.email) || "";
   return (
     <Ventana titulo={u ? "Editar " + u.nombre : "Nuevo usuario"} ok={u ? "Guardar" : "Crear usuario"} onSubmit={async (v) => {
       const empresas = d.empresas.filter((e) => v["emp-" + e.id] === "on").map((e) => e.id);
       if (perfil !== "jefe" && !empresas.length) throw falla("Elegí al menos una empresa.");
       if (u) {
         await llamar("editar_usuario", { p_id: u.id, p_nombre: v.nombre, p_perfil: perfil, p_telefono: v.telefono || null, p_empresas: empresas });
+        if ((v.mail || "").trim().toLowerCase() !== mailActual) await llamar("poner_mail", { p_usuario: u.id, p_email: (v.mail || "").trim() });
         const nuevo = (v.usuario || "").trim().toLowerCase();
         if (nuevo && nuevo !== u.usuario) await llamar("cambiar_usuario", { p_id: u.id, p_usuario: nuevo });
         if (yo) s.recargarUsuario();
       } else {
         if ((v.clave || "").length < 8) throw falla("La contraseña inicial tiene que tener al menos 8 caracteres.");
-        await llamar("crear_usuario", { p_usuario: v.usuario, p_nombre: v.nombre, p_perfil: perfil, p_clave: v.clave, p_telefono: v.telefono || null, p_empresas: empresas });
+        const id = await llamar<string>("crear_usuario", { p_usuario: v.usuario, p_nombre: v.nombre, p_perfil: perfil, p_clave: v.clave, p_telefono: v.telefono || null, p_empresas: empresas });
+        if ((v.mail || "").trim() && id) await llamar("poner_mail", { p_usuario: id, p_email: v.mail.trim() });
       }
-      await d.recargar("usuarios", "usuario_empresas", "registro_cambios");
+      await d.recargar("usuarios", "usuario_empresas", "registro_cambios", "mails_usuarios");
       avisar(u ? (yo ? "Tus datos se guardaron" : "Usuario actualizado") : "Usuario creado");
     }}>
       <Campo label="Nombre y apellido"><input type="text" name="nombre" id="u-nombre" required defaultValue={u?.nombre} /></Campo>
@@ -42,6 +45,8 @@ function FormUsuario({ u }: { u?: Usuario }) {
           : <Campo label="Perfil"><Elegir name="perfil" id="u-perfil" opciones={PERFILES.map((p) => [p, tema.t(p)])} valor={perfil} onChange={(x) => setPerfil(x as Perfil)} /></Campo>}
         <Campo label="Teléfono (opcional)"><input type="tel" name="telefono" defaultValue={u?.telefono || ""} /></Campo>
       </div>
+      <Campo label="Mail (opcional)" ayuda="Para que recupere la contraseña con «Olvidé mi contraseña». También lo puede cargar la persona en «Mi cuenta».">
+        <input type="email" name="mail" id="u-mail" defaultValue={mailActual} autoComplete="off" placeholder="ej.: nombre@gmail.com" /></Campo>
       {perfil === "jefe" ? <p className="suave chico">El jefe de mantenimiento accede a todas las empresas.</p> : (
         <div className="campo"><span>Empresas a las que accede</span><div className="opciones">
           {d.empresas.filter((e) => e.activa).map((e) => <label key={e.id}><input type="checkbox" name={"emp-" + e.id} defaultChecked={actuales.has(e.id)} /><span>{e.sigla} · {e.nombre}</span></label>)}
@@ -73,6 +78,7 @@ export function Usuarios() {
   const pedidos = new Map<string, string>();
   for (const p of d.pedidos_clave) if (!p.atendido_en && (pedidos.get(p.usuario_id) || "") < p.creado_en) pedidos.set(p.usuario_id, p.creado_en);
   const conPedido = l.filter((u) => pedidos.has(u.id) && u.activo && u.id !== s.usuario?.id);
+  const mailDe = (id: string) => d.mails_usuarios.find((m) => m.usuario_id === id)?.email;
   const empresasDe = (id: string) => d.usuario_empresas.filter((x) => x.usuario_id === id).map((x) => d.empresa(x.empresa_id)).filter(Boolean);
   return (
     <>
@@ -80,7 +86,7 @@ export function Usuarios() {
         <button className="boton pri" onClick={() => abrir(<FormUsuario />)}>Nuevo usuario</button></div>
       {conPedido.length > 0 && <section className="panel" id="pedidos-clave">
         <h2 style={{ marginTop: 0 }}>Pidieron contraseña nueva</h2>
-        <p className="suave chico">Lo pidieron desde «Olvidé mi contraseña». Poné una contraseña nueva y pasásela a la persona en mano o por teléfono (no por un grupo). Después la puede cambiar en «Mi cuenta».</p>
+        <p className="suave chico">Lo pidieron desde «Olvidé mi contraseña» y no tienen mail cargado (si lo cargás, la próxima vez la recuperan solos). Poné una contraseña nueva y pasásela a la persona en mano o por teléfono (no por un grupo). Después la puede cambiar en «Mi cuenta».</p>
         <ul className="lista-pedidos">{conPedido.map((u) => <li key={u.id}>
           <span><b>{u.nombre}</b> <span className="mono suave">{u.usuario}</span> <span className="chico suave">· {hace(pedidos.get(u.id))}</span></span>
           <span className="botones">
@@ -92,7 +98,7 @@ export function Usuarios() {
         {l.map((u) => (
           <tr key={u.id}>
             <td>{u.nombre}{u.id === s.usuario?.id && <> <Pastilla c="info">Vos</Pastilla></>}{u.ejemplo && <> <Pastilla>Ejemplo</Pastilla></>}{conPedido.includes(u) && <> <Pastilla c="alerta">Pidió contraseña</Pastilla></>}</td>
-            <td className="mono">{u.usuario}</td><td>{tema.t(u.perfil)}</td>
+            <td><span className="mono">{u.usuario}</span>{mailDe(u.id) && <div className="chico suave">{mailDe(u.id)}</div>}</td><td>{tema.t(u.perfil)}</td>
             <td>{u.perfil === "jefe" ? "Todas" : <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{empresasDe(u.id).map((e) => <Emp key={e!.id} sigla={e!.sigla} nombre={e!.sigla} />)}</span>}</td>
             <td>{u.activo ? <Pastilla c="ok">Activo</Pastilla> : <Pastilla>De baja</Pastilla>}</td>
             <td>{u.id === s.usuario?.id ? <div className="botones"><button className="boton chico" onClick={() => abrir(<FormUsuario u={u} />)}>Editar mis datos</button></div> : <div className="botones">

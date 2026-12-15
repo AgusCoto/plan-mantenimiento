@@ -38,6 +38,8 @@ jobs:
         run: node supabase/tests/permisos.test.mjs
       - name: Función de envío de avisos
         run: node --experimental-strip-types supabase/tests/funcion-avisos.test.mjs
+      - name: Función de recuperar la contraseña por mail
+        run: node --experimental-strip-types supabase/tests/funcion-recuperar.test.mjs
       - name: Datos de ejemplo (en una base vacía)
         run: |
           cd /tmp/sb && supabase db reset --no-seed && cd "$GITHUB_WORKSPACE"
