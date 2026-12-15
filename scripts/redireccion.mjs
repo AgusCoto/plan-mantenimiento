@@ -1,5 +1,5 @@
 // Arma un sitio mínimo que manda a la dirección nueva de la app, conservando el resto de la dirección
-// (por ejemplo, /plan-mantenimiento/e/INY-COM-001 → https://w-main.vercel.app/e/INY-COM-001).
+// (por ejemplo, /plan-mantenimiento/e/INY-COM-001 → https://weizur-main.vercel.app/e/INY-COM-001).
 // Así siguen andando las etiquetas QR/NFC ya impresas y los accesos guardados en los celulares.
 //   node scripts/redireccion.mjs <dirección nueva> <base vieja> <carpeta de salida>
 import fs from "node:fs";

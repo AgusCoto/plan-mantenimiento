@@ -1,7 +1,7 @@
 # Publica la app en GitHub Pages (la misma dirección que tenía W-Main) cada vez que cambia main.
 # Usa los secretos del repositorio SUPABASE_URL y SUPABASE_ANON_KEY (la clave pública) y, si está,
 # la variable VAPID_PUBLIC_KEY (clave pública de las notificaciones). Ver README → Publicar.
-# Si la app se mudó (por ejemplo a Vercel), se carga la variable NUEVA_DIRECCION (https://w-main.vercel.app)
+# Si la app se mudó (por ejemplo a Vercel), se carga la variable NUEVA_DIRECCION (https://weizur-main.vercel.app)
 # y esta dirección pasa a redirigir a la nueva, conservando el resto (las etiquetas QR viejas siguen andando).
 name: Publicar la app
 
