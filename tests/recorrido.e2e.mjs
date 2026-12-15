@@ -422,6 +422,13 @@ await jefe.fill("input[name=titulo]", "Rectificar el eje del tornillo");
 await jefe.click("button[type=submit]:has-text('Crear')"); await jefe.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 prueba("orden asignada a un contratista escrito a mano (queda cargado como proveedor)", /Tornería López/.test(await jefe.textContent("main"))
   && sql("select p.rubro || '|' || p.telefono from ordenes o join proveedores p on p.id = o.contratista_id where o.titulo = 'Rectificar el eje del tornillo'") === "Tornería|11 4000-2222");
+await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.waitForSelector("select[name=asignado]");
+const vos = await jefe.$eval("select[name=asignado]", (x) => [...x.options].map((o) => ({ v: o.value, t: o.textContent })));
+prueba("el jefe se puede asignar la orden a sí mismo (aparece primero, «(vos)»)", vos[1]?.t?.includes("(vos)") && vos.filter((o) => o.t.includes("(vos)")).length === 1, JSON.stringify(vos));
+await jefe.selectOption("select[name=asignado]", vos[1].v); await jefe.fill("input[name=titulo]", "Revisar el tablero del jefe");
+await jefe.click("button[type=submit]:has-text('Crear')"); await jefe.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
+prueba("y la orden queda a su nombre (y figura en «Mis órdenes»)", sql("select u.usuario from ordenes o join usuarios u on u.id = o.asignado_a where o.titulo = 'Revisar el tablero del jefe'") === "jefe"
+  && await jefe.goto(APP).then(() => jefe.waitForSelector("a.item:has-text('Revisar el tablero del jefe')", { timeout: 8000 })).then(() => true, () => false));
 await jefe.goto(APP + "proveedores"); await jefe.waitForSelector("td:has-text('Tornería López')", { timeout: 8000 }).catch(() => {});
 prueba("y aparece en Proveedores y contratistas", /Tornería López/.test(await jefe.textContent("main")) && /Bobinados Sur/.test(await jefe.textContent("main")));
 await foto(jefe, "37-proveedores");

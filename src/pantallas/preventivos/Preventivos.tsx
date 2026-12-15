@@ -9,7 +9,7 @@ import { actualizar, insertar, llamar } from "../../datos/cola";
 import { Campo, Codigo, Emp, Pastilla, Ventana, abrir, avisar, confirmar } from "../../comun/ui";
 import { fd, hoy, nf } from "../../comun/formato";
 import { Ico } from "../../sistema/iconos";
-import { tecnicosPara, num4 } from "../ordenes/comun";
+import { OpcionesAsignar, num4 } from "../ordenes/comun";
 import { ESTADOS_PREV, ORDEN_ESTADO, UNIDADES, cadaCuanto, estadoPrev, ordenAbierta, proxima, type EstadoPrev } from "./comun";
 import { EditorKit, EditorPasos, hayGestion } from "../../comun/pasos";
 import type { Equipo, KitItem, Paso, Preventivo } from "../../datos/tipos";
@@ -62,7 +62,7 @@ export function FormPreventivo({ p, equipoId, titulo, descripcion, alGuardar }: 
         {unidad === "horas"
           ? <Campo label="Horómetro de la última vez" ayuda="Si no se sabe, dejalo vacío: queda «sin datos»"><input type="text" name="ultima_horas" inputMode="decimal" defaultValue={p?.ultima_horas ?? ""} /></Campo>
           : <Campo label="Última vez que se hizo" ayuda="Si no se sabe, dejalo vacío: queda «sin datos»"><input type="date" name="ultima_fecha" max={hoy()} defaultValue={p?.ultima_fecha || ""} /></Campo>}
-        <Campo label="A cargo de"><select name="asignado" defaultValue={p?.asignado_a || ""}><option value="">Sin asignar</option>{tecnicosPara(d, e).map((u) => <option key={u.id} value={u.id}>{u.nombre} · {tema.t(u.perfil)}</option>)}</select></Campo>
+        <Campo label="A cargo de"><select name="asignado" defaultValue={p?.asignado_a || ""}><option value="">Sin asignar</option><OpcionesAsignar e={e} /></select></Campo>
         {g && <Campo label="Horas estimadas" ayuda="Para programar la semana"><input type="text" name="horas_estimadas" inputMode="decimal" defaultValue={p?.horas_estimadas != null ? String(p.horas_estimadas).replace(".", ",") : ""} placeholder="Ej.: 1,5" /></Campo>}
       </div>
       {g && <EditorKit d={d} kit={kit} setKit={setKit} />}

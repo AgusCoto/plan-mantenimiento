@@ -12,7 +12,7 @@ import { Codigo, avisar, confirmar } from "../../comun/ui";
 import { fd, nf, parseD, ymd } from "../../comun/formato";
 import { hayGestion } from "../../comun/pasos";
 import { estimador } from "../indicadores/calculo";
-import { ACTIVAS, PrioridadOT, num4, rangoPrioridad, tecnicosPara } from "./comun";
+import { ACTIVAS, PrioridadOT, asignablesPara, num4, rangoPrioridad, tecnicosPara } from "./comun";
 import type { Orden, Usuario } from "../../datos/tipos";
 
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
@@ -34,7 +34,9 @@ export function Programacion() {
 
   const activas = d.ordenes.filter((o) => ACTIVAS.includes(o.estado));
   const gente: Usuario[] = (yo.perfil === "tecnico" ? d.usuarios.filter((u) => u.id === yo.id)
-    : d.usuarios.filter((u) => u.activo && ["tecnico", "encargado"].includes(u.perfil))).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    // El jefe aparece en la grilla si se programa a sí mismo o tiene órdenes asignadas (el reparto automático no lo usa)
+    : d.usuarios.filter((u) => u.activo && (["tecnico", "encargado"].includes(u.perfil)
+      || (u.perfil === "jefe" && (u.id === yo.id || activas.some((o) => o.asignado_a === u.id)))))).sort((a, b) => a.nombre.localeCompare(b.nombre));
   const enCelda = (u: string, dia: string) => activas.filter((o) => o.asignado_a === u && o.programada === dia);
   const carga = (u: string, dia: string) => enCelda(u, dia).reduce((a, o) => a + horas(o), 0);
   // Sin programar: sin día, o con un día que ya pasó (atrasadas)
@@ -54,7 +56,9 @@ export function Programacion() {
     let n = 0, sinLugar = 0;
     for (const o of sinProgramar) {
       const h = horas(o), e = d.equipo(o.equipo_id);
-      const pueden = tecnicosPara(d, e).filter((u) => gente.some((g) => g.id === u.id)).map((u) => u.id);
+      // Si el jefe se la asignó a sí mismo, se le programa a él; si no, se reparte entre técnicos y encargados
+      const delJefe = !!o.asignado_a && d.usuarioDe(o.asignado_a)?.perfil === "jefe" && gente.some((g) => g.id === o.asignado_a);
+      const pueden = delJefe ? [o.asignado_a!] : tecnicosPara(d, e).filter((u) => gente.some((g) => g.id === u.id)).map((u) => u.id);
       if (!pueden.length) { sinLugar++; continue; }
       let k = visita.get(o.equipo_id);
       if (k && (!pueden.includes(k.split("|")[0]) || (uso.get(k) || 0) + h > cap * 1.25)) k = undefined;
@@ -94,7 +98,7 @@ export function Programacion() {
         {gestiona && <section className="panel sin-programar">
           <h2 style={{ marginTop: 0 }}>Sin programar ({sinProgramar.length})</h2>
           {sinProgramar.length ? <div className="lista">{sinProgramar.map((o) => {
-            const e = d.equipo(o.equipo_id), pueden = tecnicosPara(d, e), sel = elegido[o.id] || { u: o.asignado_a || pueden[0]?.id || "", dia: dias.find((x) => x >= hoy) || dias[0] };
+            const e = d.equipo(o.equipo_id), pueden = asignablesPara(d, e).filter((u) => gente.some((g) => g.id === u.id)), sel = elegido[o.id] || { u: o.asignado_a || pueden[0]?.id || "", dia: dias.find((x) => x >= hoy) || dias[0] };
             return <div key={o.id} className="item" style={{ flexDirection: "column", alignItems: "stretch" }}>
               <div><Link to={"/ordenes/" + o.id}><b>{tema.t("orden_abrev")}-{num4(o.numero)}</b> {o.titulo}</Link></div>
               <div className="meta"><Codigo>{e?.codigo}</Codigo><PrioridadOT p={o.prioridad} /><span>{nf.format(horas(o))} h</span>{o.vence && <span>vence {fd(o.vence)}</span>}{o.programada && <span className="critico-txt">atrasada ({fd(o.programada)})</span>}</div>

@@ -8,7 +8,7 @@ import { insertar } from "../../datos/cola";
 import { Campo, Codigo, Emp, avisar } from "../../comun/ui";
 import { fd, hace } from "../../comun/formato";
 import { Ico } from "../../sistema/iconos";
-import { ACTIVAS, EstadoOT, PrioridadOT, PRIORIDADES, NOMBRE_PRIORIDAD, num4, prioridadDe, rangoPrioridad, tecnicosPara, vencida } from "./comun";
+import { ACTIVAS, EstadoOT, PrioridadOT, PRIORIDADES, NOMBRE_PRIORIDAD, num4, prioridadDe, rangoPrioridad, OpcionesAsignar, vencida } from "./comun";
 import { TarjetaReporte } from "./Reportes";
 import { ProveedorCampo, proveedorDe, valores } from "../../comun/proveedor";
 
@@ -75,7 +75,6 @@ export function NuevaOrden() {
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const e = d.equipo(equipoId);
-  const tecnicos = tecnicosPara(d, e);
   if (qs.get("reporte") && !r) return <><h1>Nueva {tema.t("orden_abrev")}</h1><p className="vacio">Buscando el reporte… Si no aparece, puede que ya no exista. <Link to="/reportes">Volver a los reportes</Link></p></>;
   if (r && r.estado !== "nuevo") return <><h1>Nueva {tema.t("orden_abrev")}</h1><p className="nota">Ese reporte ya fue atendido.</p><Link to="/reportes">Volver a los reportes</Link></>;
 
@@ -113,7 +112,7 @@ export function NuevaOrden() {
         </div>
         {!r && <label className="opciones"><input type="checkbox" checked={parada} onChange={(x) => setParada(x.target.checked)} /><span>La máquina está parada</span></label>}
         <div className="fila">
-          <Campo label="Asignar a" ayuda={e ? "Técnicos y encargados con acceso a la empresa del equipo" : undefined}><select name="asignado" defaultValue=""><option value="">Sin asignar todavía</option>{tecnicos.map((u) => <option key={u.id} value={u.id}>{u.nombre} · {tema.t(u.perfil)}</option>)}</select></Campo>
+          <Campo label="Asignar a" ayuda={e ? "Técnicos y encargados con acceso a la empresa del equipo, o el jefe de mantenimiento" : undefined}><select name="asignado" defaultValue=""><option value="">Sin asignar todavía</option><OpcionesAsignar e={e} /></select></Campo>
           <ProveedorCampo name="contratista" label={"…o a un " + tema.t("contratista").toLowerCase()} />
         </div>
         {e && pri && <p className="chico">Prioridad calculada: <PrioridadOT p={pri} /> (criticidad {e.criticidad}{(r ? r.parada : parada) ? ", máquina parada" : ""}). El jefe la puede confirmar o cambiar.{e.criticidad === "alta" && " Equipo crítico: el cierre lo firma el supervisor de producción."}</p>}

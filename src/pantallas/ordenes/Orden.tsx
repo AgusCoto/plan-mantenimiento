@@ -9,7 +9,7 @@ import { pdfRemito } from "../../comun/informes";
 import { Medios, useUrl } from "../../comun/archivos";
 import { fd, fdt, nf, pesos } from "../../comun/formato";
 import { Ico } from "../../sistema/iconos";
-import { ACTIVAS, EstadoOT, NOMBRE_PRIORIDAD, PRIORIDADES, PrioridadOT, TERMINADAS, costoOrden, num4, tecnicosPara, vencida } from "./comun";
+import { ACTIVAS, EstadoOT, NOMBRE_PRIORIDAD, PRIORIDADES, PrioridadOT, TERMINADAS, costoOrden, num4, OpcionesAsignar, vencida } from "./comun";
 import { TarjetaReporte } from "./Reportes";
 import { ProveedorCampo, proveedorDe } from "../../comun/proveedor";
 
@@ -38,7 +38,7 @@ function Editar({ o }: { o: TOrden }) {
         {hayGestion(d) && <Campo label="Programada para" ayuda="Día en que se hace (Programación semanal)"><input type="date" name="programada" defaultValue={o.programada || ""} /></Campo>}
         <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" defaultValue={o.horas_estimadas != null ? String(o.horas_estimadas).replace(".", ",") : ""} /></Campo>
       </div>
-      <Campo label="Asignada a"><select name="asignado" defaultValue={o.asignado_a || ""}><option value="">Sin asignar</option>{tecnicosPara(d, e).map((u) => <option key={u.id} value={u.id}>{u.nombre} · {tema.t(u.perfil)}</option>)}</select></Campo>
+      <Campo label="Asignada a"><select name="asignado" defaultValue={o.asignado_a || ""}><option value="">Sin asignar</option><OpcionesAsignar e={e} /></select></Campo>
       <ProveedorCampo name="contratista" label={tema.t("contratista")} valor={o.contratista_id} />
     </Ventana>
   );

@@ -2,6 +2,8 @@
 import { useDatos } from "../../datos/store";
 import { Pastilla, type ColorEstado } from "../../comun/ui";
 import type { Equipo, EstadoOrden, Orden, Prioridad } from "../../datos/tipos";
+import { useSesion } from "../../datos/sesion";
+import { useTema } from "../../sistema/tema";
 
 /** Número de 4 cifras; una orden cargada sin señal todavía no tiene número (lo da el servidor). */
 export const num4 = (n: number | null | undefined) => (n == null ? "(sin n.º)" : String(n).padStart(4, "0"));
@@ -32,6 +34,18 @@ export function tecnicosPara(d: ReturnType<typeof useDatos>, e: Equipo | undefin
   const emp = new Set([e?.empresa_duena_id, e?.empresa_ubicacion_id]);
   return d.usuarios.filter((u) => u.activo && ["tecnico", "encargado"].includes(u.perfil)
     && (!e || d.usuario_empresas.some((x) => x.usuario_id === u.id && emp.has(x.empresa_id))));
+}
+/** A quién se le puede asignar una orden o un preventivo: técnicos y encargados con acceso al equipo,
+ *  y también el jefe (gerente de mantenimiento), que puede tomar cualquier trabajo. */
+export function asignablesPara(d: ReturnType<typeof useDatos>, e: Equipo | undefined) {
+  return [...tecnicosPara(d, e), ...d.usuarios.filter((u) => u.activo && u.perfil === "jefe")];
+}
+/** Opciones del desplegable «Asignar a»: quien está usando la app aparece primero, marcado «(vos)». */
+export function OpcionesAsignar({ e }: { e: Equipo | undefined }) {
+  const d = useDatos(), s = useSesion(), tema = useTema();
+  const yo = s.usuario?.id;
+  const l = asignablesPara(d, e).sort((a, b) => Number(b.id === yo) - Number(a.id === yo));
+  return <>{l.map((u) => <option key={u.id} value={u.id}>{u.nombre}{u.id === yo ? " (vos)" : ""} · {tema.t(u.perfil)}</option>)}</>;
 }
 /** Costo total de una orden: horas de las fichas por el valor hora, más repuestos y servicios. */
 export function costoOrden(d: ReturnType<typeof useDatos>, ordenId: string) {
