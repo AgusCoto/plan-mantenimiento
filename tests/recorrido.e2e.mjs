@@ -45,7 +45,15 @@ await foto(jefe, "10-inicio-jefe");
 await jefe.click("nav a[href='/equipos']"); await jefe.click("text=Relevamiento");
 prueba("la foto de la chapa se saca en el momento o se elige de la galería", !!(await jefe.$("label:has-text('Sacar foto') input[name=chapa][capture]"))
   && !!(await jefe.$("label:has-text('Elegir de la galería') input[name='chapa@galeria']:not([capture])")));
-await jefe.setInputFiles("input[name='chapa@galeria']", { name: "chapa.png", mimeType: "image/png", buffer: png });
+prueba("en la computadora aparece «Pegar captura»", await jefe.isVisible(".elegir-foto button:has-text('Pegar captura')"));
+// Pega una captura con Ctrl+V sin hacer clic antes: va a la chapa (primera zona) solo si es la única; si no, hay que tocar la zona.
+await jefe.click(".elegir-foto:has(input[name=chapa]) p");
+await jefe.evaluate((b64) => {
+  const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const dt = new DataTransfer(); dt.items.add(new File([bin], "image.png", { type: "image/png" }));
+  document.activeElement.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+}, png.toString("base64"));
+prueba("la captura pegada con Ctrl+V queda como foto de la chapa", await jefe.evaluate(() => document.querySelector("input[name='chapa@galeria']").files[0]?.name.startsWith("captura-")));
 prueba("y se ve la foto elegida", !!(await jefe.waitForSelector(".elegir-foto-vista").catch(() => null)));
 await jefe.selectOption("select[name=tipo]", "APL"); await jefe.selectOption("select[name=duena]", emp.LIM);
 await jefe.fill("input[name=nombre]", "Apilador eléctrico 1,5 t"); await jefe.fill("input[name=marca]", "Toyota"); await jefe.fill("input[name=serie]", "SPE-77812");

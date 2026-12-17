@@ -6,7 +6,7 @@ import { useDatos } from "../../datos/store";
 import { useTema } from "../../sistema/tema";
 import { insertar, actualizar } from "../../datos/cola";
 import { falla } from "../../datos/supabase";
-import { Captura, achicarFoto, subir, type Medio } from "../../comun/archivos";
+import { ArchivoPegable, BotonPegar, Captura, achicarFoto, subir, useZonaPegar, type Medio } from "../../comun/archivos";
 import { Campo, avisar } from "../../comun/ui";
 import { Ico } from "../../sistema/iconos";
 import { Recien } from "./Recien";
@@ -18,9 +18,15 @@ import type { CampoTipo, Equipo } from "../../datos/tipos";
 function ElegirFoto({ name, vista, texto, ayuda }: { name: string; vista?: boolean; texto: string; ayuda?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null);
-  const elegir = (otro: HTMLInputElement | null, f?: File) => { if (f && otro) otro.value = ""; if (f) setUrl(URL.createObjectURL(f)); };
+  const [error, setError] = useState<string | null>(null);
+  const elegir = (otro: HTMLInputElement | null, f?: File) => { if (f && otro) otro.value = ""; if (f) { setUrl(URL.createObjectURL(f)); setError(null); } };
+  // La captura pegada se pone en el campo de la galería, así el formulario la guarda igual que una foto elegida.
+  const { zona, pegar } = useZonaPegar((fs) => {
+    const f = fs[0]; if (!f || !gal.current) return;
+    const dt = new DataTransfer(); dt.items.add(f); gal.current.files = dt.files; elegir(cam.current, f);
+  }, setError);
   return (
-    <div className="elegir-foto">
+    <div className="elegir-foto" {...zona}>
       {url ? (vista ? <img src={url} alt={texto} className="elegir-foto-vista" /> : <p className="chico" style={{ margin: 0 }}>✓ Foto elegida</p>)
         : <p style={{ margin: 0 }}>{ayuda ? <span className="chico suave">{ayuda}</span> : <b>{texto}</b>}</p>}
       <div className="botones">
@@ -28,7 +34,10 @@ function ElegirFoto({ name, vista, texto, ayuda }: { name: string; vista?: boole
           <input ref={cam} type="file" name={name} accept="image/*" capture="environment" hidden onChange={(x) => elegir(gal.current, x.target.files?.[0])} /></label>
         <label className="boton"><Ico n="galeria" />{url ? "Elegir otra de la galería" : "Elegir de la galería"}
           <input ref={gal} type="file" name={name + "@galeria"} accept="image/*" hidden onChange={(x) => elegir(cam.current, x.target.files?.[0])} /></label>
+        <BotonPegar pegar={pegar} />
       </div>
+      {error && <p className="nota critico" role="alert" style={{ margin: 0 }}>{error}</p>}
+      {!url && <p className="chico suave solo-pc" style={{ margin: 0 }}>O pegá una captura de pantalla con Ctrl+V.</p>}
     </div>
   );
 }
@@ -159,7 +168,7 @@ export function FormEquipo() {
         <section className="panel form">
           <h2 style={{ margin: 0 }}>Manual y documentos</h2>
           <div className="fila">
-            <Campo label="Manual del fabricante (PDF)" ayuda="Podés elegir varios archivos"><input type="file" name="manuales" accept=".pdf,application/pdf,image/*" multiple /></Campo>
+            <Campo label="Manual del fabricante (PDF)" ayuda="Podés elegir varios archivos"><ArchivoPegable name="manuales" accept=".pdf,application/pdf,image/*" multiple /></Campo>
             <Campo label="Planos, programas de PLC u otros"><input type="file" name="otros_docs" multiple /></Campo>
           </div>
           <Captura medios={fotos} setMedios={setFotos} video={false} compacto titulo={`Fotos del equipo (opcional${fotos.length ? ` · ${fotos.length} elegida${fotos.length > 1 ? "s" : ""}` : ""})`} />

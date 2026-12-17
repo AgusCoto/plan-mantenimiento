@@ -1,5 +1,5 @@
 // Fotos, videos y documentos en Supabase Storage (privados: se ven con enlaces temporales).
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { sb, falla, mensajeError } from "../datos/supabase";
 import { Ventana, abrir } from "./ui";
 import { Ico } from "../sistema/iconos";
@@ -101,13 +101,90 @@ export async function subirAdjuntos(usuarioId: string, tabla: string, registroId
   }
 }
 
+
+// ── Pegar una captura de pantalla (en la computadora) ──
+// Cada lugar que pide fotos se anota como «zona de pegado». Ctrl+V pega en la zona donde se hizo clic;
+// si no se hizo clic en ninguna y la pantalla tiene una sola, pega ahí.
+const zonas = new Map<string, (fs: File[]) => void>();
+let zonaActiva: string | null = null, escuchando = false;
+const editable = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || (el instanceof HTMLInputElement && !["file", "checkbox", "radio", "button", "submit"].includes(el.type)) || el instanceof HTMLTextAreaElement);
+/** Las imágenes del portapapeles en un evento de pegar o de soltar. */
+export function imagenesDe(dt: DataTransfer | null): File[] {
+  if (!dt) return [];
+  const fs = Array.from(dt.files || []).filter((f) => f.type.startsWith("image/"));
+  if (fs.length) return fs;
+  return Array.from(dt.items || []).filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter((f): f is File => !!f);
+}
+const nombrar = (fs: File[]) => fs.map((f, i) => f.name && f.name !== "image.png" ? f : new File([f], `captura-${Date.now()}${i ? "-" + i : ""}.${(f.type.split("/")[1] || "png").replace("jpeg", "jpg")}`, { type: f.type || "image/png" }));
+function alPegar(e: ClipboardEvent) {
+  const fs = imagenesDe(e.clipboardData);
+  if (!fs.length) return;
+  const dentro = (e.target instanceof Element ? e.target.closest<HTMLElement>("[data-zona-pegar]") : null)?.dataset.zonaPegar;
+  if (!dentro && editable(e.target)) return;
+  const id = dentro || (zonaActiva && zonas.has(zonaActiva) ? zonaActiva : zonas.size === 1 ? [...zonas.keys()][0] : null);
+  if (!id) return;
+  e.preventDefault();
+  zonas.get(id)!(nombrar(fs));
+}
+/** Lee una imagen del portapapeles con el botón «Pegar captura». Devuelve null si el navegador no deja. */
+export async function leerPortapapeles(): Promise<File[] | null> {
+  if (!navigator.clipboard?.read) return null;
+  try {
+    const out: File[] = [];
+    for (const it of await navigator.clipboard.read()) {
+      const t = it.types.find((x) => x.startsWith("image/"));
+      if (t) out.push(new File([await it.getType(t)], "image.png", { type: t }));
+    }
+    return nombrar(out);
+  } catch { return null; }
+}
+/** Anota la zona: devuelve los atributos para el contenedor y la acción del botón «Pegar captura». */
+export function useZonaPegar(alRecibir: (fs: File[]) => void, avisar: (m: string | null) => void) {
+  const id = useId(), fn = useRef(alRecibir); fn.current = alRecibir;
+  useEffect(() => {
+    zonas.set(id, (fs) => fn.current(fs));
+    if (!escuchando) { escuchando = true; document.addEventListener("paste", alPegar); }
+    return () => { zonas.delete(id); if (zonaActiva === id) zonaActiva = null; };
+  }, [id]);
+  async function pegar() {
+    zonaActiva = id;
+    const fs = await leerPortapapeles();
+    if (fs?.length) { avisar(null); fn.current(fs); }
+    else avisar(fs ? "No hay ninguna imagen copiada. Sacá la captura (Impr Pant, Win+Shift+S o Cmd+Ctrl+Shift+4) y volvé a tocar «Pegar captura»." : "Tu navegador no deja leer el portapapeles desde el botón: apretá Ctrl+V (Cmd+V en Mac) acá mismo.");
+  }
+  return { zona: { "data-zona-pegar": id, onPointerDown: () => { zonaActiva = id; } }, pegar };
+}
+/** Botón «Pegar captura»: solo se ve en la computadora (mouse). */
+export function BotonPegar({ pegar, chico }: { pegar: () => void; chico?: boolean }) {
+  return <button type="button" className={"boton solo-pc" + (chico ? " chico" : "")} onClick={pegar} title="Pegá una captura de pantalla (también con Ctrl+V)"><Ico n="pegar" />Pegar captura</button>;
+}
+/** Campo de archivo común que además acepta una captura pegada (la suma a los archivos elegidos). */
+export function ArchivoPegable(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null), [pegadas, setPegadas] = useState(0);
+  const { zona, pegar } = useZonaPegar((fs) => {
+    const el = ref.current; if (!el) return;
+    const dt = new DataTransfer();
+    if (props.multiple) for (const f of Array.from(el.files || [])) dt.items.add(f);
+    for (const f of props.multiple ? fs : fs.slice(0, 1)) dt.items.add(f);
+    el.files = dt.files; setError(null); setPegadas(props.multiple ? (n) => n + fs.length : 1);
+  }, setError);
+  return (
+    <div className="archivo-pegable" {...zona}>
+      <div className="botones"><input ref={ref} type="file" {...props} onChange={(e) => { setPegadas(0); props.onChange?.(e); }} /><BotonPegar pegar={pegar} chico /></div>
+      {pegadas > 0 && <span className="chico">✓ {pegadas === 1 ? "Captura pegada" : `${pegadas} capturas pegadas`}</span>}
+      {error && <span className="chico critico" role="alert">{error}</span>}
+    </div>
+  );
+}
+
 /** Botones para sacar fotos o grabar videos, con miniaturas y quitar. */
 export function Captura({ medios, setMedios, video = true, titulo, compacto }: { medios: Medio[]; setMedios: (m: Medio[]) => void; video?: boolean; titulo?: string; compacto?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const d = useDatos();
   const maxSeg = Number(d.conf("video_max_segundos", 60)), maxMb = Number(d.conf("video_max_mb", 50));
-  async function elegir(fs: FileList | null) {
+  async function elegir(fs: FileList | File[] | null) {
     if (!fs?.length) return;
     setOcupado(true); setError(null);
     const nuevos: Medio[] = [];
@@ -116,8 +193,9 @@ export function Captura({ medios, setMedios, video = true, titulo, compacto }: {
     }
     setMedios([...medios, ...nuevos]); setOcupado(false);
   }
+  const { zona, pegar } = useZonaPegar((fs) => elegir(video ? fs : fs.filter((f) => f.type.startsWith("image/"))), setError);
   return (
-    <div className="captura">
+    <div className="captura" {...zona}>
       {titulo && <b>{titulo}</b>}
       <div className="botones">
         <label className={"boton" + (compacto ? "" : " grande")}><Ico n="camara" />{ocupado ? "Preparando…" : "Foto"}
@@ -126,7 +204,9 @@ export function Captura({ medios, setMedios, video = true, titulo, compacto }: {
           <input type="file" accept="video/*" capture="environment" hidden onChange={(e) => { elegir(e.target.files); e.target.value = ""; }} /></label>}
         <label className="boton chico" style={{ alignSelf: "center" }}>De la galería
           <input type="file" accept={video ? "image/*,video/*" : "image/*"} multiple hidden onChange={(e) => { elegir(e.target.files); e.target.value = ""; }} /></label>
+        <BotonPegar pegar={pegar} chico />
       </div>
+      <p className="chico suave solo-pc" style={{ margin: 0 }}>En la computadora también podés pegar una captura de pantalla con Ctrl+V.</p>
       {error && <p className="nota critico" role="alert">{error}</p>}
       {medios.length > 0 && <div className="medios">{medios.map((m) => (
         <span key={m.id} style={{ position: "relative" }}>

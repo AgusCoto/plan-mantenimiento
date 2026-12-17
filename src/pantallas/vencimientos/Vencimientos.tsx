@@ -8,7 +8,7 @@ import { actualizar, insertar, subirArchivo } from "../../datos/cola";
 import { Campo, Codigo, Pastilla, Ventana, abrir, avisar, confirmar, type ColorEstado } from "../../comun/ui";
 import { fd, hoy, parseD, ymd } from "../../comun/formato";
 import { hayGestion } from "../../comun/pasos";
-import { urlFirmada } from "../../comun/archivos";
+import { ArchivoPegable, urlFirmada } from "../../comun/archivos";
 import { ProveedorCampo, proveedorDe } from "../../comun/proveedor";
 import { Ico } from "../../sistema/iconos";
 import type { Vencimiento } from "../../datos/tipos";
@@ -63,7 +63,7 @@ function FormVencimiento({ v }: { v?: Vencimiento }) {
       </div>
       <div className="fila">
         <Campo label="Última vez que se hizo"><input type="date" name="ultima_fecha" max={hoy()} defaultValue={v?.ultima_fecha || ""} /></Campo>
-        <Campo label="Certificado (PDF o foto)"><input type="file" accept=".pdf,image/*" /></Campo>
+        <Campo label="Certificado (PDF o foto)"><ArchivoPegable accept=".pdf,image/*" /></Campo>
       </div>
       <ProveedorCampo name="proveedor" label="Quién lo hace" valor={v?.proveedor_id} vacio="Sin indicar" />
       <Campo label="Notas"><input type="text" name="notas" defaultValue={v?.notas || ""} /></Campo>
@@ -83,7 +83,7 @@ function Renovar({ v }: { v: Vencimiento }) {
         <Campo label="Se hizo el *"><input type="date" required max={hoy()} value={hecho} onChange={(e) => setHecho(e.target.value)} aria-label="Fecha de la renovación" /></Campo>
         <Campo label="Nuevo vencimiento *"><input type="date" name="vence" required key={hecho} defaultValue={v.frecuencia_meses ? sumarMeses(hecho, v.frecuencia_meses) : ""} /></Campo>
       </div>
-      <Campo label="Certificado nuevo (PDF o foto)" ayuda="El anterior queda en el historial de cambios"><input type="file" accept=".pdf,image/*" /></Campo>
+      <Campo label="Certificado nuevo (PDF o foto)" ayuda="El anterior queda en el historial de cambios"><ArchivoPegable accept=".pdf,image/*" /></Campo>
     </Ventana>
   );
 }

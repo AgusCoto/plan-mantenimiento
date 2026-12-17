@@ -384,3 +384,9 @@ body:has(.ventana) .emergentes { display: none; }
 .elegir-foto { border: calc(var(--borde) + 1px) dashed var(--linea); border-radius: var(--r-l); padding: var(--e3); display: flex; flex-direction: column; gap: var(--e3); align-items: center; text-align: center; }
 .elegir-foto .botones { justify-content: center; }
 .elegir-foto-vista { max-width: 100%; max-height: 240px; border-radius: var(--r-m); }
+
+/* Pegar capturas: el botón y la ayuda solo en la computadora (con mouse). */
+@media (hover: none), (pointer: coarse) { .solo-pc { display: none !important; } }
+@media print { .solo-pc { display: none !important; } }
+.archivo-pegable { display: flex; flex-direction: column; gap: var(--e1, 4px); }
+.archivo-pegable .botones { align-items: center; }

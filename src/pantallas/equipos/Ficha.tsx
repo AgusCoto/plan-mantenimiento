@@ -10,7 +10,7 @@ import { fd, fdt, nf, pesos } from "../../comun/formato";
 import { estadoEquipo } from "../Inicio";
 import { enlaceEquipo, qrDataUrl } from "../../comun/qr";
 import { pdfEtiquetas } from "../../comun/etiquetas";
-import { Captura, urlFirmada, useUrl, type Medio } from "../../comun/archivos";
+import { ArchivoPegable, Captura, urlFirmada, useUrl, type Medio } from "../../comun/archivos";
 import { insertar, actualizar, llamar } from "../../datos/cola";
 import { BotonNFC, datosEtiqueta } from "./Recien";
 import { Ico } from "../../sistema/iconos";
@@ -80,7 +80,7 @@ export function NuevoDocumento({ e, categoria = "manual" }: { e?: Equipo; catego
       {!e && <Campo label="Equipo *"><select required value={eq} onChange={(x) => setEq(x.target.value)} aria-label="Equipo"><option value="">Elegí…</option>
         {d.equipos.filter((x) => x.estado !== "baja").map((x) => <option key={x.id} value={x.id}>{x.codigo} · {x.nombre}</option>)}</select></Campo>}
       <Campo label="Tipo"><select name="categoria" defaultValue={categoria}>{Object.entries(CATEGORIAS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
-      <Campo label="Archivo" ayuda="PDF, foto, programa de PLC… Podés elegir varios a la vez. Hasta 25 MB cada uno."><input type="file" multiple accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.zip,.txt,.dwg,application/pdf" /></Campo>
+      <Campo label="Archivo" ayuda="PDF, foto, programa de PLC… Podés elegir varios a la vez. Hasta 25 MB cada uno."><ArchivoPegable multiple accept=".pdf,image/*,.doc,.docx,.xls,.xlsx,.zip,.txt,.dwg,application/pdf" /></Campo>
       <Campo label="Nombre (opcional)"><input type="text" name="nombre" placeholder="Ej.: Manual de operación y mantenimiento (si no, va el nombre del archivo)" /></Campo>
       <Campo label="…o un enlace (si el manual está en la web del fabricante)"><input type="url" name="url" placeholder="https://" /></Campo>
     </Ventana>
