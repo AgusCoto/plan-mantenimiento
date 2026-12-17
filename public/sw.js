@@ -1,9 +1,9 @@
 // Service worker: permite instalar la app y abrirla sin señal (la app guarda los datos en IndexedDB).
 // La página y los archivos se buscan primero en la red; si no hay señal, se usa la copia guardada.
-const CACHE = "mantenimiento-v3";
+const CACHE = "mantenimiento-v4";
 // Funciona en la raíz o en una subcarpeta (GitHub Pages: /plan-mantenimiento/)
 const BASE = new URL(self.registration.scope).pathname;
-self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll([BASE, BASE + "index.html", BASE + "icono-192.png", BASE + "icono.svg"]).catch(() => {}))); });
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll([BASE, BASE + "index.html", BASE + "icono-192.png", BASE + "icono.svg", BASE + "favicon.ico"]).catch(() => {}))); });
 // Al activarse borra las copias viejas (incluida la de W-Main) y toma el control
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

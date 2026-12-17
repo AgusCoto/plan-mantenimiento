@@ -74,6 +74,17 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     cargarFuentes(tokens);
   }, [tokens, modo, area, empresas, preferencias.tamano]);
 
+  // Ícono de la pestaña y de los favoritos: el de fábrica (public/favicon.ico) salvo que en Apariencia
+  // se haya cambiado el logo o el color; en ese caso, el ícono generado al guardar el tema.
+  useEffect(() => {
+    const m = tokens.areas.mant, propio = !!tokens.marca.logo_url || m.logo !== "mant" || !m.integrar_w || m.principal.toUpperCase() !== "#0A5AA8";
+    const ico = propio ? tokens.marca.icono_192 : null;
+    let l = document.getElementById("icono-tema") as HTMLLinkElement | null;
+    if (!ico) { l?.remove(); return; }
+    if (!l) { l = document.createElement("link"); l.id = "icono-tema"; l.rel = "icon"; l.type = "image/png"; l.setAttribute("sizes", "192x192"); document.head.appendChild(l); }
+    l.href = ico;
+  }, [tokens]);
+
   const v = useMemo<Ctx>(() => ({
     tokens, version, modo, area, preferencias, empresas,
     t: (k) => termino(tokens.vocabulario, k),
