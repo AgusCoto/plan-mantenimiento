@@ -43,7 +43,10 @@ console.log("Equipos y relevamiento");
 const jefe = await como("jefe");
 await foto(jefe, "10-inicio-jefe");
 await jefe.click("nav a[href='/equipos']"); await jefe.click("text=Relevamiento");
-await jefe.setInputFiles("input[name=chapa]", { name: "chapa.png", mimeType: "image/png", buffer: png });
+prueba("la foto de la chapa se saca en el momento o se elige de la galería", !!(await jefe.$("label:has-text('Sacar foto') input[name=chapa][capture]"))
+  && !!(await jefe.$("label:has-text('Elegir de la galería') input[name='chapa@galeria']:not([capture])")));
+await jefe.setInputFiles("input[name='chapa@galeria']", { name: "chapa.png", mimeType: "image/png", buffer: png });
+prueba("y se ve la foto elegida", !!(await jefe.waitForSelector(".elegir-foto-vista").catch(() => null)));
 await jefe.selectOption("select[name=tipo]", "APL"); await jefe.selectOption("select[name=duena]", emp.LIM);
 await jefe.fill("input[name=nombre]", "Apilador eléctrico 1,5 t"); await jefe.fill("input[name=marca]", "Toyota"); await jefe.fill("input[name=serie]", "SPE-77812");
 await jefe.selectOption("select[name=ubicacion_empresa]", emp.INY); await jefe.fill("input[name=ubicacion]", "Depósito de producto terminado");

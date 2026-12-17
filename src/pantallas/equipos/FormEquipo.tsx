@@ -1,6 +1,6 @@
 // Relevamiento y edición de equipos (jefe de mantenimiento), pensado para completar en la máquina con el celular:
 // foto de la chapa, ficha con los campos propios del tipo y fotos. El código lo genera la base.
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDatos } from "../../datos/store";
 import { useTema } from "../../sistema/tema";
@@ -14,13 +14,34 @@ import { subirDocumento, subirFotosEquipo } from "../../comun/documentos";
 import { ProveedorCampo, proveedorDe, valores as valoresForm } from "../../comun/proveedor";
 import type { CampoTipo, Equipo } from "../../datos/tipos";
 
+/** Foto sacada en el momento o elegida de la galería. Son dos campos: «name» (cámara) y «name@galeria». */
+function ElegirFoto({ name, vista, texto, ayuda }: { name: string; vista?: boolean; texto: string; ayuda?: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const cam = useRef<HTMLInputElement>(null), gal = useRef<HTMLInputElement>(null);
+  const elegir = (otro: HTMLInputElement | null, f?: File) => { if (f && otro) otro.value = ""; if (f) setUrl(URL.createObjectURL(f)); };
+  return (
+    <div className="elegir-foto">
+      {url ? (vista ? <img src={url} alt={texto} className="elegir-foto-vista" /> : <p className="chico" style={{ margin: 0 }}>✓ Foto elegida</p>)
+        : <p style={{ margin: 0 }}>{ayuda ? <span className="chico suave">{ayuda}</span> : <b>{texto}</b>}</p>}
+      <div className="botones">
+        <label className="boton"><Ico n="camara" />{url ? "Sacar otra" : "Sacar foto"}
+          <input ref={cam} type="file" name={name} accept="image/*" capture="environment" hidden onChange={(x) => elegir(gal.current, x.target.files?.[0])} /></label>
+        <label className="boton"><Ico n="galeria" />{url ? "Elegir otra de la galería" : "Elegir de la galería"}
+          <input ref={gal} type="file" name={name + "@galeria"} accept="image/*" hidden onChange={(x) => elegir(cam.current, x.target.files?.[0])} /></label>
+      </div>
+    </div>
+  );
+}
+/** La foto elegida en ElegirFoto (de la cámara o de la galería). */
+const fotoDe = (f: FormData, name: string) => [f.get(name), f.get(name + "@galeria")].find((x): x is File => x instanceof File && x.size > 0);
+
 function CampoPropio({ c, valor }: { c: CampoTipo; valor: unknown }) {
   const nombre = "campo:" + c.clave, req = !!c.obligatorio;
   const et = c.etiqueta + (c.unidad ? ` (${c.unidad})` : "") + (req ? " *" : "");
   if (c.tipo === "numero") return <Campo label={et}><input type="text" name={nombre} required={req} defaultValue={valor != null ? String(valor).replace(".", ",") : ""} inputMode="decimal" pattern="-?[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 1,5" /></Campo>;
   if (c.tipo === "fecha") return <Campo label={et}><input type="date" name={nombre} required={req} defaultValue={(valor as string) || ""} /></Campo>;
   if (c.tipo === "lista") return <Campo label={et}><select name={nombre} required={req} defaultValue={(valor as string) || ""}><option value="">Elegí…</option>{(c.opciones || []).map((o) => <option key={o}>{o}</option>)}</select></Campo>;
-  if (c.tipo === "foto") return <Campo label={et} ayuda={valor ? "Ya tiene foto: elegí otra para reemplazarla" : undefined}><input type="file" name={"foto:" + c.clave} accept="image/*" capture="environment" /></Campo>;
+  if (c.tipo === "foto") return <div className="campo"><span>{et}</span><ElegirFoto name={"foto:" + c.clave} texto={valor ? "Ya tiene foto: sacá o elegí otra para reemplazarla" : "Sacá la foto o elegila de la galería"} /></div>;
   return <Campo label={et}><input type="text" name={nombre} required={req} defaultValue={(valor as string) || ""} /></Campo>;
 }
 
@@ -29,13 +50,12 @@ export function FormEquipo() {
   const d = useDatos(), tema = useTema(), nav = useNavigate();
   const e = id ? d.equipo(id) : undefined;
   const [tipo, setTipo] = useState(e?.tipo || "");
-  const [chapa, setChapa] = useState<string | null>(null);
   const [fotos, setFotos] = useState<Medio[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creado, setCreado] = useState<Equipo | null>(null);
   if (id && !e) return <p className="vacio">No existe el equipo.</p>;
-  if (creado) return <Recien e={creado} otro={() => { setCreado(null); setChapa(null); setFotos([]); setTipo(""); }} />;
+  if (creado) return <Recien e={creado} otro={() => { setCreado(null); setFotos([]); setTipo(""); }} />;
   const campos = d.tipos_equipo.find((t) => t.sigla === tipo)?.campos || [];
 
   async function guardar(ev: FormEvent<HTMLFormElement>) {
@@ -67,9 +87,9 @@ export function FormEquipo() {
       }
       // Fotos: chapa, campos de tipo foto y fotos generales → documentos del equipo
       const docs: { categoria: string; nombre: string; archivo: File }[] = [];
-      const fc = f.get("chapa"); if (fc instanceof File && fc.size) docs.push({ categoria: "chapa", nombre: "Foto de la chapa", archivo: fc });
+      const fc = fotoDe(f, "chapa"); if (fc) docs.push({ categoria: "chapa", nombre: "Foto de la chapa", archivo: fc });
       const camposFoto: Record<string, string> = {};
-      for (const c of campos.filter((c) => c.tipo === "foto")) { const x = f.get("foto:" + c.clave); if (x instanceof File && x.size) docs.push({ categoria: "foto", nombre: c.etiqueta, archivo: x }); }
+      for (const c of campos.filter((c) => c.tipo === "foto")) { const x = fotoDe(f, "foto:" + c.clave); if (x) docs.push({ categoria: "foto", nombre: c.etiqueta, archivo: x }); }
       for (const doc of docs) {
         const blob = await achicarFoto(doc.archivo);
         const ruta = await subir("documentos", `${eq.id}/${crypto.randomUUID()}.jpg`, blob, "image/jpeg");
@@ -97,10 +117,7 @@ export function FormEquipo() {
       <form className="form" onSubmit={guardar}>
         {!e && <section className="panel form">
           <h2 style={{ margin: 0 }}>Foto de la {tema.t("chapa").toLowerCase()}</h2>
-          <label className="subir">
-            <input type="file" name="chapa" accept="image/*" capture="environment" onChange={(x) => { const f = x.target.files?.[0]; setChapa(f ? URL.createObjectURL(f) : null); }} />
-            {chapa ? <img src={chapa} alt="Foto de la chapa" style={{ maxWidth: "100%", maxHeight: 240, borderRadius: "var(--r-m)" }} /> : <><Ico n="camara" className="ico" /><br /><b>Sacar la foto de la {tema.t("chapa").toLowerCase()}</b><br /><span className="chico suave">Sirve para completar marca, modelo, serie, potencia y tensión</span></>}
-          </label>
+          <ElegirFoto name="chapa" vista texto={`Foto de la ${tema.t("chapa").toLowerCase()}`} ayuda="Sirve para completar marca, modelo, serie, potencia y tensión. Sacala en el momento o elegila de la galería." />
         </section>}
         <section className="panel form">
           <h2 style={{ margin: 0 }}>Ficha</h2>
