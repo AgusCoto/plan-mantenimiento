@@ -183,7 +183,7 @@ export function FichaTrabajo() {
         {cierre && o.requiere_verificacion && <section className="form" style={{ borderTop: "var(--borde) solid var(--linea)", paddingTop: "var(--e3)" }}>
           <h2 style={{ margin: 0 }}>Firma del {tema.t("supervisor").toLowerCase()}</h2>
           <p className="chico suave" style={{ margin: 0 }}>Revisa que el trabajo quedó bien y firma acá, en este celular. Con la firma se termina la orden.</p>
-          <Campo label={"Nombre del " + tema.t("supervisor").toLowerCase() + " *"}><input type="text" name="supervisor" required autoComplete="off" /></Campo>
+          <Campo label={"Nombre del " + tema.t("supervisor").toLowerCase() + " *"}><input type="text" name="supervisor" autoComplete="off" /></Campo>
           <Firma alCambiar={(f) => setFirma(() => f)} />
         </section>}
         {error && <p className="nota critico" role="alert">{error}</p>}
