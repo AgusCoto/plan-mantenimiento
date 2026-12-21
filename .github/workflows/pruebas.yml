@@ -74,6 +74,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Herramientas del recorrido (leer el Excel exportado y una clave de avisos de prueba)
+        run: |
+          pip install openpyxl
+          echo "VITE_VAPID_PUBLIC_KEY=$(node -e 'const e=require("crypto").createECDH("prime256v1");e.generateKeys();console.log(e.getPublicKey().toString("base64url"))')" >> "$GITHUB_ENV"
       - uses: supabase/setup-cli@v1
         with:
           version: 2.58.5

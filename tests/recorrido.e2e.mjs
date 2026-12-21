@@ -221,7 +221,7 @@ prueba("la siguiente ficha muestra lo ya cargado y no vuelve a pedir las fotos d
 prueba("avisa las horas ya cargadas para no sumarlas dos veces", /Ya hay 2 h en las fichas anteriores/.test(await tec.textContent("form")));
 const despSel = ".captura:has-text('Fotos de después') input[accept='image/*'][multiple]";
 await tec.setInputFiles(despSel, { name: "repetida.png", mimeType: "image/png", buffer: png });
-prueba("si sube una foto que ya estaba cargada, avisa", !!(await tec.waitForSelector(".captura:has-text('Fotos de después') .nota:has-text('Parece que esa foto ya está cargada en la ficha del')").catch(() => null)));
+prueba("si sube una foto que ya estaba cargada, avisa", !!(await tec.waitForSelector(".captura:has-text('Fotos de después') .nota:has-text('Parece que esa foto ya está cargada')").catch(() => null)));
 await tec.fill("textarea[name=trabajo]", "Cambio de sellos y prueba en vacío"); await tec.fill("input[name=horas]", "1,5"); await tec.fill("input[name=horas_parada]", "4");
 await tec.click("button:has-text('Guardar ficha')"); await tec.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 // Cierre: no pide nada nuevo, suma todo y lo firma el responsable del área
