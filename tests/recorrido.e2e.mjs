@@ -747,7 +747,7 @@ await tec.fill("input[aria-label='Valor de Presión de aceite']", "5,2");
 prueba("una medición fuera de rango se marca en el momento", /Fuera de rango/.test(await tec.textContent(".checklist li.mal")));
 await foto(tec, "81-checklist-celular");
 await tec.click("button:has-text('Terminar la orden')");
-prueba("también en un equipo que no es crítico pide la firma del responsable del área", await aviso(tec, /Falta.*(nombre|firma) del responsable del área/));
+prueba("también en un equipo que no es crítico pide la firma del responsable del área", await aviso(tec, /(Escribí el nombre|Falta la firma) del responsable del área/));
 await firmar(tec, "Responsable de compresores");
 await tec.click("button:has-text('Terminar la orden')"); await tec.waitForURL(new RegExp(`/ordenes/${otG}$`), { timeout: 15000 }).catch(() => {});
 prueba("al terminar, se guardan las mediciones y la confirmación del bloqueo", sql(`select count(*) from mediciones where orden_id = '${otG}'`) === "2" && sql(`select bloqueo_verificado from fichas where orden_id = '${otG}' and es_cierre`) === "t");
