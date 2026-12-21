@@ -420,7 +420,10 @@ r = await tec.from("analisis_falla").insert({ equipo_id: comp.id, problema: "x" 
 r = await dir.from("analisis_falla").select("id"); prueba("dirección lo ve", filas(r) === 1, r);
 r = await enc.from("analisis_falla").update({ estado: "cerrado" }).eq("id", an.id).select(); prueba("se cierra", filas(r) === 1, r.error);
 r = await tec.from("fichas").insert({ orden_id: otM.id, es_cierre: true, trabajo: "Listo", causa: "desgaste", prevenible: "quizas" }).select(); prueba("«¿se podía prevenir?» solo acepta sí, no o no sé", !!r.error, r);
-r = await tec.from("fichas").insert({ orden_id: otM.id, es_cierre: true, trabajo: "Listo", causa: "desgaste", prevenible: "si", bloqueo_verificado: true }).select().single();
+r = await tec.from("fichas").insert({ orden_id: otM.id, es_cierre: true, trabajo: "Listo", prevenible: "si" }).select();
+prueba("toda orden (aunque el equipo no sea crítico) se cierra con la firma del responsable del área", !!r.error && /firma del responsable/.test(r.error.message), r);
+r = await tec.from("fichas").insert({ orden_id: otM.id, es_cierre: true, trabajo: "Listo", prevenible: "si", bloqueo_verificado: true, supervisor_nombre: "Responsable de área", firma_ruta: `${tec.uid}/firma-m.png` }).select().single();
+prueba("con la firma se cierra, y la causa ya no es obligatoria", !!r.data?.id && r.data.causa === null, r.error);
 prueba("la ficha de cierre guarda si se podía prevenir y la confirmación del bloqueo", r.data?.prevenible === "si" && r.data?.bloqueo_verificado === true, r.error);
 r = await movS(tec, { tipo: "consumo", cantidad: 1, orden_id: otM.id }); prueba("a una orden terminada se le puede sumar un repuesto que faltó cargar", !r.error, r.error);
 await enc.rpc("orden_estado", { p_orden: otM.id, p_estado: "cerrada" });

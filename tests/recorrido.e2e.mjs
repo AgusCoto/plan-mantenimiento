@@ -30,6 +30,14 @@ async function aviso(p, re) {
   }
   return false;
 }
+/** Firma con el mouse en el recuadro de la ficha de cierre. */
+async function firmar(p, nombre) {
+  await p.fill("input[name=supervisor]", nombre);
+  const cv = await (await p.$("canvas.firma")).boundingBox();
+  await p.mouse.move(cv.x + 30, cv.y + 120); await p.mouse.down();
+  for (let i = 1; i <= 12; i++) await p.mouse.move(cv.x + 30 + i * 18, cv.y + 120 - Math.sin(i / 2) * 50);
+  await p.mouse.up();
+}
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 // Usuarios (la primera cuenta del jefe, como en el README; el resto, como si los creara el jefe)
@@ -87,7 +95,7 @@ prueba("y queda a la vista en la ficha, debajo de los datos", !!(await jefe.$(".
 await jefe.click(".fotos-equipo button:has-text('Agregar fotos')"); await jefe.waitForSelector(".ventana .captura");
 await jefe.setInputFiles(".ventana .captura input[capture]", { name: "frente.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") });
 await jefe.waitForSelector(".ventana .medios img");
-await jefe.setInputFiles(".ventana .captura input[multiple]", [{ name: "lateral.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }, { name: "tablero.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }]);
+await jefe.setInputFiles(".ventana .captura input[multiple]", [{ name: "lateral.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }, { name: "tablero.png", mimeType: "image/png", buffer: png }]);
 await jefe.waitForFunction(() => document.querySelectorAll(".ventana .medios img").length === 3, null, { timeout: 8000 }).catch(() => {});
 prueba("las fotos nuevas se suman a las anteriores, no las reemplazan", (await jefe.$$(".ventana .medios img")).length === 3);
 await jefe.click(".ventana .medios .quitar >> nth=2");
@@ -157,7 +165,9 @@ const enc = await como("encargado");
 await enc.click("nav a[href='/reportes']"); await enc.waitForSelector("article.panel");
 prueba("el encargado ve el reporte con la foto", /Pérdida de aceite/.test(await enc.textContent("main")) && !!(await enc.waitForSelector("article .medios img", { timeout: 8000 }).catch(() => null)));
 await foto(enc, "23-bandeja-reportes");
-await enc.click("article a:has-text('Crear')"); await enc.waitForSelector("select[name=asignado]");
+await enc.click("article a:has-text('Crear')"); await enc.waitForSelector("input[name=titulo]");
+prueba("la orden nueva pide solo el equipo y la falla (lo demás, en «Más datos»)", !!(await enc.$("details.mas-datos:not([open]) select[name=asignado]")) && await enc.isVisible("input[name=titulo]"));
+await enc.click("details.mas-datos summary");
 await enc.selectOption("select[name=asignado]", { label: "Diego Ríos · Técnico" });
 await enc.click("button[type=submit]:has-text('Crear')"); await enc.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 const idOt = enc.url().split("/").pop();
@@ -190,16 +200,39 @@ await enc.goto(APP + "compras"); await enc.click("button[role=tab]:has-text('Apr
 prueba("llega el repuesto y la orden vuelve a «en curso»", await aviso(enc, /Recepción registrada/) && sql(`select estado from ordenes where id = '${idOt}'`) === "en_curso");
 
 await tec.goto(APP + "ordenes/" + idOt + "/ficha"); await tec.fill("textarea[name=trabajo]", "Desarme del cilindro, diagnóstico de sellos"); await tec.fill("input[name=horas]", "2");
+prueba("la ficha de avance explica el orden: fichas a medida que se trabaja y al final la de cierre", /Cargá una ficha por cada trabajo/.test(await tec.textContent("main")));
+const antesSel = ".captura:has-text('Fotos de antes') input[accept='image/*'][multiple]";
+await tec.setInputFiles(antesSel, { name: "antes.png", mimeType: "image/png", buffer: png });
+await tec.waitForSelector(".captura:has-text('Fotos de antes') .medios img");
+await tec.setInputFiles(antesSel, { name: "antes-otra-vez.png", mimeType: "image/png", buffer: png });
+prueba("la misma foto dos veces en la ficha no se suma", !!(await tec.waitForSelector(".captura:has-text('Fotos de antes') .nota:has-text('ya está cargada en este mismo recuadro')").catch(() => null))
+  && (await tec.$$(".captura:has-text('Fotos de antes') .medios img")).length === 1);
 await tec.click("button:has-text('Guardar ficha')"); await tec.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 prueba("el técnico carga una ficha de trabajo", /Desarme del cilindro/.test(await tec.textContent("main")));
-await tec.click("a:has-text('Ficha de cierre')"); await tec.waitForSelector("canvas.firma");
+// Segunda ficha de avance: ya no pide las fotos de antes y avisa si se repite una foto
+await tec.click("a:has-text('Cargar ficha')"); await tec.waitForSelector("textarea[name=trabajo]");
+await tec.waitForSelector(".ya-cargado .medios", { timeout: 8000 }).catch(() => {});
+prueba("la siguiente ficha muestra lo ya cargado y no vuelve a pedir las fotos de antes", /Desarme del cilindro/.test(await tec.textContent(".ya-cargado"))
+  && !(await tec.$(".captura:has-text('Fotos de antes') input")) && !!(await tec.$("button:has-text('Sumar otra foto de antes')")));
+prueba("avisa las horas ya cargadas para no sumarlas dos veces", /Ya hay 2 h en las fichas anteriores/.test(await tec.textContent("form")));
+const despSel = ".captura:has-text('Fotos de después') input[accept='image/*'][multiple]";
+await tec.setInputFiles(despSel, { name: "repetida.png", mimeType: "image/png", buffer: png });
+prueba("si sube una foto que ya estaba cargada, avisa", !!(await tec.waitForSelector(".captura:has-text('Fotos de después') .nota:has-text('Parece que esa foto ya está cargada en la ficha del')").catch(() => null)));
 await tec.fill("textarea[name=trabajo]", "Cambio de sellos y prueba en vacío"); await tec.fill("input[name=horas]", "1,5"); await tec.fill("input[name=horas_parada]", "4");
+await tec.click("button:has-text('Guardar ficha')"); await tec.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
+// Cierre: no pide nada nuevo, suma todo y lo firma el responsable del área
+await tec.click("a:has-text('Ficha de cierre')"); await tec.waitForSelector("canvas.firma");
+const ya = await tec.textContent(".ya-cargado");
+prueba("la ficha de cierre muestra las fichas cargadas", /Desarme del cilindro/.test(ya) && /Cambio de sellos/.test(ya), ya.slice(0, 200));
+prueba("y suma las horas de trabajo y de máquina parada", /3,5 h\s*Horas de trabajo en total/.test(await tec.textContent(".totales-cierre")) && /4 h\s*Máquina parada/.test(await tec.textContent(".totales-cierre")), await tec.textContent(".totales-cierre"));
+prueba("el cierre no pide trabajo, horas ni fotos", !(await tec.$("textarea[name=trabajo][required]")) && !(await tec.$("input[name=horas]")) && !(await tec.$(".captura:has-text('Fotos de antes')")));
+prueba("causa y «¿se podía prevenir?» son opcionales (en un desplegable)", !(await tec.$("select[name=causa][required]")) && !(await tec.$("select[name=prevenible][required]")) && !!(await tec.$("details.opcionales-cierre select[name=causa]")));
+await tec.click("details.opcionales-cierre summary");
 await tec.selectOption("select[name=causa]", "desgaste");
 await tec.selectOption("select[name=prevenible]", "no");
-await tec.setInputFiles(".captura:has-text('después') input[accept='image/*'][multiple]", { name: "despues.png", mimeType: "image/png", buffer: png });
 await tec.fill("input[name=supervisor]", "Carla Méndez");
 await tec.click("button:has-text('Terminar la orden')");
-prueba("equipo crítico: sin firma no se termina", await aviso(tec, /Falta la firma/));
+prueba("sin la firma del responsable del área no se termina", await aviso(tec, /Falta la firma/));
 const cv = await (await tec.$("canvas.firma")).boundingBox();
 await tec.mouse.move(cv.x + 30, cv.y + 120); await tec.mouse.down();
 for (let i = 1; i <= 12; i++) await tec.mouse.move(cv.x + 30 + i * 18, cv.y + 120 - Math.sin(i / 2) * 50);
@@ -339,7 +372,7 @@ await op.waitForSelector("text=Recibido"); prueba("y en «Mis reportes» pasa a 
 
 // El técnico carga una ficha sin señal
 const idRep = sql("select id from reportes_falla where tipo_falla = 'temperatura'");
-await enc.goto(APP + "ordenes/nueva?reporte=" + idRep); await enc.selectOption("select[name=asignado]", { label: "Diego Ríos · Técnico" });
+await enc.goto(APP + "ordenes/nueva?reporte=" + idRep); await enc.click("details.mas-datos summary"); await enc.selectOption("select[name=asignado]", { label: "Diego Ríos · Técnico" });
 await enc.click("button[type=submit]:has-text('Crear')"); await enc.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 const idOt2 = enc.url().split("/").pop();
 await tec.goto(APP + "ordenes/" + idOt2); await tec.waitForSelector("a:has-text('Cargar ficha')"); await tec.waitForTimeout(1500);
@@ -469,14 +502,14 @@ prueba("«Borrar todos» deja la campanita vacía y no toca los de los demás", 
 await jefe.keyboard.press("Escape");
 
 console.log("Contratista cargado a mano, eliminar usuarios y siglas");
-await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.waitForSelector("select[name=contratista]");
+await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.click("details.mas-datos summary"); await jefe.waitForSelector("select[name=contratista]");
 await jefe.selectOption("select[name=contratista]", "__nuevo__");
 await jefe.fill("input[name=contratista_nombre]", "Tornería López"); await jefe.fill("input[name=contratista_rubro]", "Tornería"); await jefe.fill("input[name=contratista_telefono]", "11 4000-2222");
 await jefe.fill("input[name=titulo]", "Rectificar el eje del tornillo");
 await jefe.click("button[type=submit]:has-text('Crear')"); await jefe.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 prueba("orden asignada a un contratista escrito a mano (queda cargado como proveedor)", /Tornería López/.test(await jefe.textContent("main"))
   && sql("select p.rubro || '|' || p.telefono from ordenes o join proveedores p on p.id = o.contratista_id where o.titulo = 'Rectificar el eje del tornillo'") === "Tornería|11 4000-2222");
-await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.waitForSelector("select[name=asignado]");
+await jefe.goto(APP + "ordenes/nueva?equipo=" + idIny); await jefe.click("details.mas-datos summary"); await jefe.waitForSelector("select[name=asignado]");
 const vos = await jefe.$eval("select[name=asignado]", (x) => [...x.options].map((o) => ({ v: o.value, t: o.textContent })));
 prueba("el jefe se puede asignar la orden a sí mismo (aparece primero, «(vos)»)", vos[1]?.t?.includes("(vos)") && vos.filter((o) => o.t.includes("(vos)")).length === 1, JSON.stringify(vos));
 await jefe.selectOption("select[name=asignado]", vos[1].v); await jefe.fill("input[name=titulo]", "Revisar el tablero del jefe");
@@ -699,7 +732,8 @@ const otG = sql(`select id from ordenes where preventivo_id = '${prevG}'`);
 await tec.goto(APP + "ordenes/" + otG); await tec.waitForSelector(".aviso-bloqueo");
 prueba("la orden muestra el bloqueo de energías antes de empezar y el checklist pendiente", /TG-3/.test(await tec.textContent(".aviso-bloqueo")) && /Presión de aceite/.test(await tec.textContent(".checklist-orden")));
 await tec.goto(APP + `ordenes/${otG}/ficha?cierre=1`); await tec.waitForSelector(".checklist");
-await tec.fill("textarea[name=trabajo]", "Service completo"); await tec.selectOption("select[name=causa]", { index: 1 });
+await tec.fill("textarea[name=trabajo]", "Service completo");
+prueba("sin fichas anteriores, el cierre pide el trabajo realizado", !!(await tec.$("textarea[name=trabajo][required]")));
 await tec.click("button:has-text('Terminar la orden')");
 prueba("sin confirmar el bloqueo no deja cargar la ficha", await aviso(tec, /Confirmá que hiciste el bloqueo/));
 await tec.check("input[name=bloqueo]"); await tec.click("button:has-text('Terminar la orden')");
@@ -708,6 +742,9 @@ await tec.click("[role=group][aria-label='Ajustar correas'] button:has-text('Bie
 await tec.fill("input[aria-label='Valor de Presión de aceite']", "5,2");
 prueba("una medición fuera de rango se marca en el momento", /Fuera de rango/.test(await tec.textContent(".checklist li.mal")));
 await foto(tec, "81-checklist-celular");
+await tec.click("button:has-text('Terminar la orden')");
+prueba("también en un equipo que no es crítico pide la firma del responsable del área", await aviso(tec, /Falta.*(nombre|firma) del responsable del área/));
+await firmar(tec, "Responsable de compresores");
 await tec.click("button:has-text('Terminar la orden')"); await tec.waitForURL(new RegExp(`/ordenes/${otG}$`), { timeout: 15000 }).catch(() => {});
 prueba("al terminar, se guardan las mediciones y la confirmación del bloqueo", sql(`select count(*) from mediciones where orden_id = '${otG}'`) === "2" && sql(`select bloqueo_verificado from fichas where orden_id = '${otG}' and es_cierre`) === "t");
 const otAl = sql(`select alarma_orden_id from mediciones where orden_id = '${otG}' and fuera_rango`);

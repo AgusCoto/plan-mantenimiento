@@ -139,7 +139,7 @@ export function Orden() {
     <>
       <div className="encabezado"><div><Link to="/ordenes" className="chico">← {tema.t("ordenes")}</Link><h1>{ot} · {o.titulo}</h1>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><EstadoOT o={o} /><PrioridadOT p={o.prioridad} />
-          {o.parada && <Pastilla c="critico">Máquina parada</Pastilla>}{o.requiere_verificacion && <Pastilla c="info">Equipo crítico: firma producción</Pastilla>}
+          {o.parada && <Pastilla c="critico">Máquina parada</Pastilla>}
           {vencida(o) && <Pastilla c="critico">Vencida</Pastilla>}</div></div></div>
 
       {/* Acciones según perfil y estado */}
@@ -148,6 +148,7 @@ export function Orden() {
         {responsable && activa && <Link className="boton" to={`/ordenes/${o.id}/ficha`}><Ico n="ordenes" />Cargar {tema.t("ficha").toLowerCase()}</Link>}
         {responsable && activa && <Link className="boton pri" to={`/ordenes/${o.id}/ficha?cierre=1`}>{tema.t("ficha_cierre")}</Link>}
         {responsable && activa && <button className="boton" onClick={() => abrir(<PedirRepuesto o={o} />)}><Ico n="compras" />Pedir repuesto</button>}
+        {responsable && activa && <p className="chico suave" style={{ flexBasis: "100%", margin: 0 }}>Cargá una {tema.t("ficha").toLowerCase()} por cada trabajo, a medida que lo hacés (con sus horas y fotos), y los repuestos con «Pedir repuesto» o en «Repuestos y costos». Cuando esté todo, la <b>{tema.t("ficha_cierre").toLowerCase()}</b> suma todo y la firma el {tema.t("supervisor").toLowerCase()}.</p>}
         {gestiona && terminada && <button className="boton pri" onClick={() => confirmar("Cerrar la orden", <>¿Cerrar {ot}? Después ya no se modifica. Se descarga el remito interno de la orden.</>, "Cerrar", async () => {
           await llamar("orden_estado", { p_orden: o.id, p_estado: "cerrada" });
           await d.recargar("ordenes"); avisar("Orden cerrada");

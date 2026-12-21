@@ -89,7 +89,7 @@ class Doc {
     this.espacio(32);
     if (img) this.pdf.addImage(img.url, "JPEG", this.m, this.y, 50, 22);
     this.pdf.setDrawColor(120).line(this.m, this.y + 24, this.m + 70, this.y + 24);
-    this.pdf.setFontSize(8.5).text("Verificó: " + nombre + " (supervisor de producción)", this.m, this.y + 28);
+    this.pdf.setFontSize(8.5).text("Verificó: " + nombre + " (responsable del área)", this.m, this.y + 28);
     this.y += 32;
   }
   firmas(quienes: string[]) {

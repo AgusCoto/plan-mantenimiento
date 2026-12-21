@@ -4,7 +4,7 @@ App web instalable (PWA) para el mantenimiento de las cuatro empresas del grupo:
 
 - **Equipos** con código `EMPRESA DUEÑA-TIPO-NÚMERO` (ej.: `PIN-APL-001`), ficha, documentos, historial y etiqueta QR + chip NFC con el mismo enlace.
 - **Reporte de falla en 3 toques** para el operario (escanea la etiqueta → qué le pasa → ¿está parada? → enviar), con foto o video.
-- **Órdenes de trabajo**: asignación (a técnicos, encargados o al propio jefe de mantenimiento, que figura primero como «(vos)»), prioridad (el jefe la confirma), fichas, ficha de cierre con causa, fotos y firma del supervisor en equipos críticos, costos, pedidos de compra y **remito interno en PDF** al cerrar.
+- **Órdenes de trabajo**: asignación (a técnicos, encargados o al propio jefe de mantenimiento, que figura primero como «(vos)»), prioridad (el jefe la confirma), la orden se crea solo con el equipo y la falla, fichas a medida que se trabaja y ficha de cierre que suma horas y repuestos y firma el responsable del área (causa, «¿se podía prevenir?» y horómetro quedan opcionales), costos, pedidos de compra y **remito interno en PDF** al cerrar.
 - **Movimientos**: préstamos entre empresas, reparación externa, reubicación y baja (los decide el jefe).
 - **Intervenciones externas**: cada vez que un equipo sale a repararse afuera o trabaja un contratista, queda un informe PDF y un listado exportable.
 - **Funciona sin señal**: lo cargado queda en el celular y se envía solo al volver la señal.
@@ -51,7 +51,7 @@ Tecnología: React + Vite + TypeScript · Supabase (Postgres, Auth, Storage, Edg
 
 - Cada usuario accede a **una o varias empresas**; ve solo los equipos cuya empresa dueña o empresa donde está sea una de las suyas.
 - Los **manuales y documentos** los ve solo mantenimiento.
-- En **equipos críticos**, el supervisor de producción firma el cierre en el celular del técnico (no necesita cuenta).
+- **Toda orden** se cierra con la firma del responsable del área en el celular del técnico (no necesita cuenta). El nombre del cargo se cambia en Apariencia → palabras de la app.
 - Todos los permisos los controla la base (RLS). La app solo muestra lo que la base deja.
 
 ## 2. Crear el proyecto de Supabase
@@ -363,7 +363,7 @@ Supabase local: `npx supabase@2.58.5 init`, copiar `supabase/migrations/*` a la 
 
 | Prueba | Comando (con `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DB_URL` definidos) |
 |---|---|
-| Permisos de cada perfil (334 casos) | `npm run test:permisos` (base recién reseteada) |
+| Permisos de cada perfil (336 casos) | `npm run test:permisos` (base recién reseteada) |
 | Función de avisos | `SERVICE_ROLE_KEY=… npm run test:avisos` (después de la de permisos) |
 | Función de recuperar la contraseña por mail | `SERVICE_ROLE_KEY=… npm run test:recuperar` (después de la de permisos) |
 | Datos de ejemplo | `npm run test:ejemplo` (base recién reseteada) |

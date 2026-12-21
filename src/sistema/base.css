@@ -390,3 +390,13 @@ body:has(.ventana) .emergentes { display: none; }
 @media print { .solo-pc { display: none !important; } }
 .archivo-pegable { display: flex; flex-direction: column; gap: var(--e1, 4px); }
 .archivo-pegable .botones { align-items: center; }
+
+/* Ficha de cierre: lo que ya se cargó en la orden */
+.ya-cargado { display: flex; flex-direction: column; gap: var(--e2); }
+.ya-fichas { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: var(--e1); }
+
+/* Orden de trabajo: datos opcionales al crear y al cerrar; totales del cierre */
+details.mas-datos, details.opcionales-cierre { border: var(--borde) solid var(--linea); border-radius: var(--r-m); padding: var(--e2) var(--e3); }
+details.mas-datos summary, details.opcionales-cierre summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+details.mas-datos[open] summary, details.opcionales-cierre[open] summary { margin-bottom: var(--e2); }
+.totales-cierre { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--e2); }

@@ -76,7 +76,12 @@ export function Medios({ adjuntos, alt = "Foto adjunta" }: { adjuntos: Adjunto[]
 }
 
 /* ---------- Fotos y videos para reportes y fichas ---------- */
-export interface Medio { id: string; blob: Blob; tipo: "foto" | "video"; mime: string; segundos: number | null; vista: string }
+export interface Medio { id: string; blob: Blob; tipo: "foto" | "video"; mime: string; segundos: number | null; vista: string; huella?: string }
+/** Huella del archivo para reconocer la misma foto elegida dos veces. */
+async function huellaDe(b: Blob): Promise<string> {
+  try { return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer())), (x) => x.toString(16).padStart(2, "0")).join(""); }
+  catch { return `${b.size}:${b.type}`; }
+}
 
 /** Prepara un archivo elegido en el celular: achica la foto; controla duración y peso del video. */
 export async function prepararMedio(f: File, maxSeg: number, maxMb: number): Promise<Medio> {
@@ -179,7 +184,15 @@ export function ArchivoPegable(props: React.InputHTMLAttributes<HTMLInputElement
 }
 
 /** Botones para sacar fotos o grabar videos, con miniaturas y quitar. */
-export function Captura({ medios, setMedios, video = true, titulo, compacto }: { medios: Medio[]; setMedios: (m: Medio[]) => void; video?: boolean; titulo?: string; compacto?: boolean }) {
+/** Foto ya subida con la que se compara para no cargar dos veces la misma (mismo peso después de achicarla). */
+export interface YaCargada { bytes: number | null; donde: string }
+export function Captura({ medios, setMedios, video = true, titulo, compacto, otros = [], yaCargadas = [] }: {
+  medios: Medio[]; setMedios: (m: Medio[]) => void; video?: boolean; titulo?: string; compacto?: boolean;
+  /** Fotos elegidas en otro recuadro del mismo formulario (p. ej. «antes» cuando este es «después»), con su nombre. */
+  otros?: { medios: Medio[]; donde: string }[];
+  /** Fotos que ya están subidas (en el reporte o en fichas anteriores). */
+  yaCargadas?: YaCargada[];
+}) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const d = useDatos();
@@ -189,7 +202,18 @@ export function Captura({ medios, setMedios, video = true, titulo, compacto }: {
     setOcupado(true); setError(null);
     const nuevos: Medio[] = [];
     for (const f of Array.from(fs)) {
-      try { nuevos.push(await prepararMedio(f, maxSeg, maxMb)); } catch (e) { setError((e as { msg?: string }).msg || "No se pudo usar el archivo."); }
+      try {
+        const m = await prepararMedio(f, maxSeg, maxMb);
+        m.huella = await huellaDe(m.blob);
+        // Exactamente la misma foto en este formulario: no se suma.
+        const repe = [...medios, ...nuevos].some((x) => x.huella === m.huella) ? "en este mismo recuadro"
+          : otros.find((o) => o.medios.some((x) => x.huella === m.huella))?.donde;
+        if (repe) { setError(`Esa foto ya está cargada ${repe}: no hace falta subirla de nuevo.`); URL.revokeObjectURL(m.vista); continue; }
+        // Ya subida antes: la misma foto achicada pesa exactamente lo mismo. Se avisa (no se frena, por si fuera otra).
+        const subida = yaCargadas.find((x) => x.bytes === m.blob.size);
+        if (subida) setError(`Parece que esa foto ya está cargada ${subida.donde}. Si es la misma, quitala con la ×.`);
+        nuevos.push(m);
+      } catch (e) { setError((e as { msg?: string }).msg || "No se pudo usar el archivo."); }
     }
     setMedios([...medios, ...nuevos]); setOcupado(false);
   }

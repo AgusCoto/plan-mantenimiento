@@ -28,7 +28,7 @@ export const VOCABULARIO: Record<string, { texto: string; grupo: string }> = {
   tecnico: { texto: "Técnico", grupo: "Perfiles" },
   operario: { texto: "Operario", grupo: "Perfiles" },
   direccion: { texto: "Dirección", grupo: "Perfiles" },
-  supervisor: { texto: "Supervisor de producción", grupo: "Perfiles" },
+  supervisor: { texto: "Responsable del área", grupo: "Perfiles" },
 };
 export type Termino = keyof typeof VOCABULARIO;
 export const termino = (voc: Record<string, string> | undefined, k: Termino) => (voc && voc[k]) || VOCABULARIO[k]?.texto || k;

@@ -61,3 +61,41 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+
+  recorrido:
+    name: Recorrido en el navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - name: Levantar Supabase temporal con las migraciones
+        run: |
+          mkdir -p /tmp/sb && cd /tmp/sb
+          supabase init --force
+          sed -i '/^\[studio\]/,/^enabled/ s/enabled = true/enabled = false/; /^\[inbucket\]/,/^enabled/ s/enabled = true/enabled = false/; /^\[analytics\]/,/^enabled/ s/enabled = true/enabled = false/; /^\[edge_runtime\]/,/^enabled/ s/enabled = true/enabled = false/' supabase/config.toml
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE"/supabase/migrations/*.sql supabase/migrations/
+          supabase start -x imgproxy,vector,logflare,supavisor
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY|DB_URL)=' | sed 's/^API_URL=/VITE_SUPABASE_URL=/; s/^ANON_KEY=/VITE_SUPABASE_ANON_KEY=/; s/"//g' >> "$GITHUB_ENV"
+      - name: Recorrido completo (todas las pantallas, como cada perfil)
+        run: |
+          npx vite --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          npx -y wait-on -t 60000 http://localhost:5173/
+          mkdir -p capturas
+          APP_URL=http://localhost:5173/ node tests/recorrido.e2e.mjs capturas
+      - name: Capturas del recorrido
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-recorrido
+          path: capturas
+          retention-days: 7

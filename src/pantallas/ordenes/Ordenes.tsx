@@ -104,19 +104,24 @@ export function NuevaOrden() {
           <select required value={equipoId} disabled={!!r} onChange={(x) => setEquipoId(x.target.value)}>
             <option value="">Elegí…</option>{d.equipos.filter((x) => x.estado !== "baja").map((x) => <option key={x.id} value={x.id}>{x.codigo} · {x.nombre}</option>)}
           </select></Campo>
-        <Campo label="Título *"><input type="text" name="titulo" required minLength={2} maxLength={200} defaultValue={r ? `${d.item("tipo_falla", r.tipo_falla)?.nombre || ""}${r.texto ? ": " + r.texto.slice(0, 120) : ""}` : ""} placeholder="Ej.: Cambiar rodamiento del motor" /></Campo>
-        <Campo label="Descripción"><textarea name="descripcion" defaultValue={r?.texto || ""} /></Campo>
-        <div className="fila">
-          <Campo label="Tipo"><select name="tipo" defaultValue="correctiva">{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
-          <Campo label="Vence"><input type="date" name="vence" /></Campo>
-          <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" /></Campo>
-        </div>
+        <Campo label="Falla que presentó *"><input type="text" name="titulo" required minLength={2} maxLength={200} defaultValue={r ? `${d.item("tipo_falla", r.tipo_falla)?.nombre || ""}${r.texto ? ": " + r.texto.slice(0, 120) : ""}` : ""} placeholder="Ej.: Pierde aceite por el retén del motor" /></Campo>
         {!r && <label className="opciones"><input type="checkbox" checked={parada} onChange={(x) => setParada(x.target.checked)} /><span>La máquina está parada</span></label>}
-        <div className="fila">
-          <Campo label="Asignar a" ayuda={e ? "Técnicos y encargados con acceso a la empresa del equipo, o el jefe de mantenimiento" : undefined}><select name="asignado" defaultValue=""><option value="">Sin asignar todavía</option><OpcionesAsignar e={e} /></select></Campo>
-          <ProveedorCampo name="contratista" label={"…o a un " + tema.t("contratista").toLowerCase()} />
-        </div>
-        {e && pri && <p className="chico">Prioridad calculada: <PrioridadOT p={pri} /> (criticidad {e.criticidad}{(r ? r.parada : parada) ? ", máquina parada" : ""}). El jefe la puede confirmar o cambiar.{e.criticidad === "alta" && " Equipo crítico: el cierre lo firma el supervisor de producción."}</p>}
+        <details className="mas-datos">
+          <summary>Más datos (opcional): detalle, tipo, a quién se asigna, vencimiento…</summary>
+          <div className="form">
+            <Campo label="Detalle"><textarea name="descripcion" defaultValue={r?.texto || ""} /></Campo>
+            <div className="fila">
+              <Campo label="Tipo"><select name="tipo" defaultValue="correctiva">{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+              <Campo label="Vence"><input type="date" name="vence" /></Campo>
+              <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" /></Campo>
+            </div>
+            <div className="fila">
+              <Campo label="Asignar a" ayuda={e ? "Técnicos y encargados con acceso a la empresa del equipo, o el jefe de mantenimiento. Sin asignar, la trabajan el jefe o el encargado" : undefined}><select name="asignado" defaultValue=""><option value="">Sin asignar todavía</option><OpcionesAsignar e={e} /></select></Campo>
+              <ProveedorCampo name="contratista" label={"…o a un " + tema.t("contratista").toLowerCase()} />
+            </div>
+          </div>
+        </details>
+        {e && pri && <p className="chico">Prioridad calculada: <PrioridadOT p={pri} /> (criticidad {e.criticidad}{(r ? r.parada : parada) ? ", máquina parada" : ""}). El jefe la puede confirmar o cambiar.</p>}
         {error && <p className="nota critico" role="alert">{error}</p>}
         <div className="botones"><button className="boton pri grande" type="submit" disabled={ocupado || !equipoId}>{ocupado ? "Creando…" : "Crear " + tema.t("orden_abrev")}</button></div>
       </form>
