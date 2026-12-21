@@ -201,6 +201,10 @@ prueba("llega el repuesto y la orden vuelve a «en curso»", await aviso(enc, /R
 
 await tec.goto(APP + "ordenes/" + idOt + "/ficha"); await tec.fill("textarea[name=trabajo]", "Desarme del cilindro, diagnóstico de sellos"); await tec.fill("input[name=horas]", "2");
 prueba("la ficha de avance explica el orden: fichas a medida que se trabaja y al final la de cierre", /Cargá una ficha por cada trabajo/.test(await tec.textContent("main")));
+await tec.waitForSelector(".ya-cargado .medios", { timeout: 8000 }).catch(() => {});
+prueba("la primera ficha ya muestra la foto del reporte del operario y no la vuelve a pedir", /incluye las del reporte de falla/.test(await tec.textContent(".ya-cargado"))
+  && !(await tec.$(".captura:has-text('Fotos de antes') input")));
+await tec.click("button:has-text('Sumar otra foto de antes')");
 const antesSel = ".captura:has-text('Fotos de antes') input[accept='image/*'][multiple]";
 await tec.setInputFiles(antesSel, { name: "antes.png", mimeType: "image/png", buffer: png });
 await tec.waitForSelector(".captura:has-text('Fotos de antes') .medios img");
