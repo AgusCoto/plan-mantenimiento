@@ -621,7 +621,7 @@ const cajonTxt = await cel.textContent(".cajon");
 prueba("el Menú se abre por secciones, como W-Main", ["Día a día", "Equipos", "Consultas e informes", "Ajustes", "Usuarios y permisos", "Configuración", "Buscar fallas anteriores", "Historial de modificaciones", "¿Dónde está cada cosa?", "Gerente de mantenimiento"].every((t) => cajonTxt.includes(t)), cajonTxt.slice(0, 300));
 await foto(cel, "60-menu-celular");
 await cel.click(".cajon a:has-text('Preventivos')"); await cel.waitForSelector("h1:has-text('Preventivos')");
-prueba("tocar una opción cierra el menú y abre la pantalla", !(await cel.$(".cajon")));
+prueba("tocar una opción cierra el menú y abre la pantalla", await cel.waitForSelector(".cajon", { state: "detached", timeout: 5000 }).then(() => true, () => false));
 await cel.click(".nav-abajo a:has-text('Escanear')"); await cel.waitForSelector("h1:has-text('Escanear QR / NFC')");
 prueba("el botón Escanear abre el lector", true);
 await foto(cel, "61-escanear");
