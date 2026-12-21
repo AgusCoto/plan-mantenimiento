@@ -13,7 +13,7 @@ import { ACTIVAS, EstadoOT, PrioridadOT, costoOrden, num4, rangoPrioridad, venci
 import { estadoEquipo } from "./Inicio";
 import { AbrirDoc, CATEGORIAS, NuevoDocumento } from "./equipos/Ficha";
 import { useResumenPrev } from "./preventivos/Preventivos";
-import type { Equipo, Ficha, Orden } from "../datos/tipos";
+import { TIPO_OT, type Equipo, type Ficha, type Orden } from "../datos/tipos";
 
 type D = ReturnType<typeof useDatos>;
 const enEmpresa = (e: Equipo | undefined, emp: string) => !emp || e?.empresa_duena_id === emp || e?.empresa_ubicacion_id === emp;
@@ -56,7 +56,7 @@ export function BuscarFallas() {
       {l.length ? <div className="grilla g2">{l.slice(0, 100).map((c) => (
         <article key={c.id} className="panel" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <b>{d.item("tipo_falla", c.falla)?.nombre || (c.o ? ({ correctiva: "Correctiva", mejora: "Mejora", preventiva: "Preventiva" })[c.o.tipo] : "Falla")}</b>
+            <b>{d.item("tipo_falla", c.falla)?.nombre || (c.o ? TIPO_OT[c.o.tipo] : "Falla")}</b>
             {c.causa && <Pastilla c="info">Causa: {d.item("causa", c.causa)?.nombre || c.causa}</Pastilla>}
             {c.parada > 0 && <Pastilla c="alerta">{nf.format(c.parada)} h parada</Pastilla>}
             <span style={{ flex: 1 }} /><span className="chico suave">{fd(c.fecha)}</span>
@@ -96,7 +96,7 @@ export function HistorialIntervenciones() {
       <div className="filtros">
         <input type="search" placeholder="Buscar equipo, orden o trabajo" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: 1, minWidth: 180 }} aria-label="Buscar" />
         <FiltroEmpresa emp={emp} setEmp={setEmp} />
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Todo tipo</option><option value="correctiva">Correctivas</option><option value="preventiva">Preventivas</option><option value="mejora">Mejoras</option><option value="externa">Solo externos</option></select>
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Todo tipo</option><option value="correctiva">Correctivas</option><option value="preventiva">Preventivas</option><option value="predictiva">Predictivas</option><option value="calibracion">Calibraciones</option><option value="mejora">Mejoras</option><option value="externa">Solo externos</option></select>
         <select value={quien} onChange={(e) => setQuien(e.target.value)} aria-label="Quién"><option value="">Todas las personas</option>{personas.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
         <label className="chico" style={{ display: "flex", gap: 4, alignItems: "center" }}>Desde <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
         <label className="chico" style={{ display: "flex", gap: 4, alignItems: "center" }}>Hasta <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></label>

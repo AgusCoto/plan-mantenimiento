@@ -7,6 +7,7 @@ import { logoPng } from "./etiquetas";
 import { urlFirmada } from "./archivos";
 import { fd, fdt, nf, pesos } from "./formato";
 import type { useDatos } from "../datos/store";
+import { TIPO_OT } from "../datos/tipos";
 import type { Adjunto, Movimiento, Orden, Ficha } from "../datos/tipos";
 import type { Tokens } from "../sistema/tokens";
 
@@ -142,7 +143,7 @@ export async function pdfRemito(d: D, tk: Tokens, o: Orden, otTexto: string): Pr
   doc.datos([["Equipo", `${e?.codigo || ""} · ${e?.nombre || ""}`], ["Marca / modelo", [e?.marca, e?.modelo].filter(Boolean).join(" · ")], ["N.º de serie", e?.serie],
     ["Dónde está", [ubi?.nombre, d.areas.find((a) => a.id === e?.area_id)?.nombre, e?.ubicacion].filter(Boolean).join(" · ")], ["Se carga a", emp ? `${emp.sigla} · ${emp.nombre}` : ""]]);
   doc.seccion("Orden de trabajo");
-  doc.datos([["Trabajo", o.titulo], ["Descripción", o.descripcion], ["Tipo", { correctiva: "Correctiva", preventiva: "Preventiva", mejora: "Mejora" }[o.tipo]],
+  doc.datos([["Trabajo", o.titulo], ["Descripción", o.descripcion], ["Tipo", TIPO_OT[o.tipo]],
     ["Prioridad", o.prioridad.charAt(0).toUpperCase() + o.prioridad.slice(1) + (o.prioridad_por ? ` (confirmada por ${d.usuarioDe(o.prioridad_por)?.nombre || "el jefe"})` : "")], ["Origen", r ? `Reporte de falla de ${d.usuarioDe(r.operario_id)?.nombre || "—"} (${fdt(r.hecho_en)})${r.parada ? ", con la máquina parada" : ""}` : "Cargada por mantenimiento"],
     ["Abierta", fdt(o.creado_en) + " · " + (d.usuarioDe(o.creado_por)?.nombre || "")], ["Terminada", o.terminada_en ? fdt(o.terminada_en) : null], ["Cerrada", o.cerrada_en ? fdt(o.cerrada_en) : null],
     ["Causa de la falla", cierre?.causa ? d.item("causa", cierre.causa)?.nombre || cierre.causa : null]]);

@@ -63,7 +63,7 @@ export function Indicadores() {
 
   const dist = distribucion(d, ordenes, p);
   const cum = cumplimiento(ordenes, p);
-  const totalDist = dist.correctiva.n + dist.preventiva.n + dist.mejora.n;
+  const totalDist = dist.correctiva.n + dist.preventiva.n + dist.predictiva.n + dist.calibracion.n + dist.mejora.n;
   const pc = totalDist ? dist.correctiva.n / totalDist : null, pp = totalDist ? dist.preventiva.n / totalDist : null;
 
   const gasto = costos(d, p.desde, p.hasta, (x) => !emp || x.empresa === emp);
@@ -123,9 +123,9 @@ export function Indicadores() {
           referencia="Máximo aceptable: 6 % en un año (en algunos equipos, 2,5 %). Por encima, conviene evaluar reemplazarlo."
           formula={<>Costo de mantenimiento del equipo en los últimos 12 meses ÷ valor de reposición (lo que costaría comprarlo nuevo, se carga en la ficha del equipo).</>} />
         <Tarjeta n={8} titulo="Distribución por tipo de mantenimiento" valor={pc == null ? "—" : pct(pc, 0) + " correctivo"} c={pc == null ? "" : pc <= 0.2 ? "ok" : pc <= 0.4 ? "alerta" : "critico"}
-          detalle={totalDist ? `Preventivo ${pct(pp, 0)} · mejoras ${pct(dist.mejora.n / totalDist, 0)} · ${totalDist} órdenes terminadas` : "Sin órdenes terminadas en el período"}
+          detalle={totalDist ? `Preventivo ${pct(pp, 0)}${dist.predictiva.n ? ` · predictivo ${pct(dist.predictiva.n / totalDist, 0)}` : ""}${dist.calibracion.n ? ` · calibraciones ${pct(dist.calibracion.n / totalDist, 0)}` : ""} · mejoras ${pct(dist.mejora.n / totalDist, 0)} · ${totalDist} órdenes terminadas` : "Sin órdenes terminadas en el período"}
           referencia="Correctivo no planeado: hasta 20 %. Preventivo: suele estar entre 30 y 40 %."
-          formula={<>Porcentaje de las órdenes terminadas en el período según su tipo (correctiva, preventiva, mejora). Abajo también en horas trabajadas.</>} />
+          formula={<>Porcentaje de las órdenes terminadas en el período según su tipo (correctiva, preventiva, predictiva, calibración, mejora). Abajo también en horas trabajadas.</>} />
         <Tarjeta n={9} titulo="Cumplimiento del preventivo" valor={pct(cum.pct, 0)} c={cum.pct == null ? "" : cum.pct >= 0.9 ? "ok" : cum.pct >= 0.75 ? "alerta" : "critico"}
           detalle={cum.total ? `${cum.aTiempo} de ${cum.total} a tiempo · ${cum.tarde} tarde · ${cum.pendientes} sin hacer` : "Sin órdenes preventivas que vencieran en el período"}
           referencia="Meta: 90 % o más. Es el que mejor muestra si el plan se cumple: sin preventivo a tiempo, vuelven las correctivas."
@@ -148,10 +148,10 @@ export function Indicadores() {
         <section className="panel"><h2>Distribución por tipo</h2>
           {totalDist ? <>
             <div className="apilada" aria-label="Distribución por tipo">
-              {(["correctiva", "preventiva", "mejora"] as const).map((k) => dist[k].n ? <span key={k} className={"t-" + k} style={{ width: `${(100 * dist[k].n) / totalDist}%` }} title={k} /> : null)}
+              {(["correctiva", "preventiva", "predictiva", "calibracion", "mejora"] as const).map((k) => dist[k].n ? <span key={k} className={"t-" + k} style={{ width: `${(100 * dist[k].n) / totalDist}%` }} title={k} /> : null)}
             </div>
             <div className="tabla"><table><thead><tr><th>Tipo</th><th className="n">Órdenes</th><th className="n">%</th><th className="n">Horas</th></tr></thead><tbody>
-              {(["correctiva", "preventiva", "mejora"] as const).map((k) => <tr key={k}><td><span className={"punto t-" + k} /> {({ correctiva: "Correctivo", preventiva: "Preventivo", mejora: "Mejora" })[k]}</td><td className="n">{dist[k].n}</td><td className="n">{pct(dist[k].n / totalDist, 0)}</td><td className="n">{nf.format(dist[k].h)}</td></tr>)}
+              {(["correctiva", "preventiva", "predictiva", "calibracion", "mejora"] as const).map((k) => <tr key={k}><td><span className={"punto t-" + k} /> {({ correctiva: "Correctivo", preventiva: "Preventivo", predictiva: "Predictivo", calibracion: "Calibración", mejora: "Mejora" })[k]}</td><td className="n">{dist[k].n}</td><td className="n">{pct(dist[k].n / totalDist, 0)}</td><td className="n">{nf.format(dist[k].h)}</td></tr>)}
             </tbody></table></div></> : <p className="vacio">Sin órdenes terminadas en el período.</p>}</section>
       </div>
 

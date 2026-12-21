@@ -310,7 +310,7 @@ details.ayuda > div { padding: var(--e1) 0 var(--e2); color: var(--tinta); }
 .barra-graf { height: 14px; background: var(--superficie-2); border-radius: var(--r-pildora); overflow: hidden; }
 .barra-graf > span { display: block; height: 100%; background: var(--acento); border-radius: var(--r-pildora); }
 .apilada { display: flex; height: 18px; border-radius: var(--r-pildora); overflow: hidden; background: var(--superficie-2); margin-bottom: var(--e3); }
-.t-correctiva { background: var(--critico); } .t-preventiva { background: var(--ok); } .t-mejora { background: var(--acento); }
+.t-correctiva { background: var(--critico); } .t-preventiva { background: var(--ok); } .t-mejora { background: var(--acento); } .t-predictiva { background: #7c4dcc; } .t-calibracion { background: var(--alerta); }
 .punto { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
 @media print { .kpi.ind details { display: none; } }
 

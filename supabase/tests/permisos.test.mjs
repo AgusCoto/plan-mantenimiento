@@ -327,6 +327,13 @@ r = await enc.from("ordenes").update({ horas_estimadas: 5 }).eq("id", otH.id).se
 r = await tec.from("ordenes").update({ horas_estimadas: 1 }).eq("id", otH.id).select(); prueba("el técnico no", no(r), r);
 prueba("los parámetros de los indicadores vienen cargados", sql("select count(*) from config where clave like 'kpi_%'") === "4");
 
+console.log("Tipos de orden: predictiva y calibración");
+for (const tipo of ["predictiva", "calibracion"]) {
+  r = await enc.from("ordenes").insert({ equipo_id: comp2.id, titulo: "Orden " + tipo, tipo }).select().single();
+  prueba(`se crea una orden ${tipo}`, r.data?.tipo === tipo, r.error);
+}
+r = await enc.from("ordenes").insert({ equipo_id: comp2.id, titulo: "Tipo inventado", tipo: "otra" }).select(); prueba("un tipo que no existe no", no(r), r);
+
 console.log("Checklists y mediciones");
 const pasos = [{ id: "p1", texto: "Ajustar correas", tipo: "check" }, { id: "p2", texto: "Presión de aceite", tipo: "medicion", unidad: "bar", min: 2, max: 4 }];
 r = await jefe.from("preventivos").update({ pasos, kit: [], horas_estimadas: 1.5 }).eq("id", prev.id).select().single(); prueba("el jefe carga los pasos del checklist de una tarea", r.data?.pasos?.length === 2, r.error);

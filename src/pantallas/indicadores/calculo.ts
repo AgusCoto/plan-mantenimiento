@@ -140,10 +140,11 @@ export function backlog(d: D, ordenes: Orden[], empresa: string, al = Date.now()
 
 /** Distribución por tipo de mantenimiento de las órdenes terminadas en el período (cantidad y horas). */
 export function distribucion(d: D, ordenes: Orden[], p: Periodo) {
-  const r = { correctiva: { n: 0, h: 0 }, preventiva: { n: 0, h: 0 }, mejora: { n: 0, h: 0 } };
+  const r = { correctiva: { n: 0, h: 0 }, preventiva: { n: 0, h: 0 }, predictiva: { n: 0, h: 0 }, calibracion: { n: 0, h: 0 }, mejora: { n: 0, h: 0 } };
   for (const o of ordenes) {
     const x = t(o.terminada_en);
     if (o.estado === "anulada" || !(x >= p.desde && x < p.hasta)) continue;
+    if (!r[o.tipo]) continue;
     r[o.tipo].n++;
     r[o.tipo].h += d.fichas.filter((f) => f.orden_id === o.id).reduce((a, f) => a + Number(f.horas), 0);
   }

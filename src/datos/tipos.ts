@@ -41,7 +41,7 @@ export interface Reporte extends Control {
 export type EstadoOrden = "abierta" | "asignada" | "esperando_repuesto" | "en_curso" | "terminada" | "verificada" | "cerrada" | "anulada";
 export type Prioridad = "urgente" | "alta" | "media" | "baja";
 export interface Orden extends Control {
-  id: string; numero: number; equipo_id: string; reporte_id: string | null; titulo: string; descripcion: string | null; tipo: "correctiva" | "preventiva" | "mejora";
+  id: string; numero: number; equipo_id: string; reporte_id: string | null; titulo: string; descripcion: string | null; tipo: TipoOT;
   estado: EstadoOrden; parada: boolean; prioridad_calculada: Prioridad; prioridad: Prioridad; prioridad_por: string | null; prioridad_en: string | null;
   asignado_a: string | null; contratista_id: string | null; vence: string | null; empresa_cargo_id: string; requiere_verificacion: boolean;
   terminada_en: string | null; cerrada_en: string | null; motivo_anulacion: string | null; preventivo_id?: string | null; horas_estimadas?: number | null; programada?: string | null;
@@ -109,3 +109,7 @@ export interface Datos {
   pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[];
 }
 export type Tabla = keyof Datos;
+
+/** Tipos de orden de trabajo, con el nombre que se muestra. */
+export const TIPO_OT = { correctiva: "Correctiva", preventiva: "Preventiva", predictiva: "Predictiva", calibracion: "Calibración", mejora: "Mejora" } as const;
+export type TipoOT = keyof typeof TIPO_OT;

@@ -12,6 +12,7 @@ import { ACTIVAS, EstadoOT, PrioridadOT, PRIORIDADES, NOMBRE_PRIORIDAD, num4, pr
 import { TarjetaReporte } from "./Reportes";
 import { ProveedorCampo, proveedorDe, valores } from "../../comun/proveedor";
 
+import { TIPO_OT } from "../../datos/tipos";
 import type { Orden } from "../../datos/tipos";
 
 export function Ordenes() {
@@ -106,7 +107,7 @@ export function NuevaOrden() {
         <Campo label="Título *"><input type="text" name="titulo" required minLength={2} maxLength={200} defaultValue={r ? `${d.item("tipo_falla", r.tipo_falla)?.nombre || ""}${r.texto ? ": " + r.texto.slice(0, 120) : ""}` : ""} placeholder="Ej.: Cambiar rodamiento del motor" /></Campo>
         <Campo label="Descripción"><textarea name="descripcion" defaultValue={r?.texto || ""} /></Campo>
         <div className="fila">
-          <Campo label="Tipo"><select name="tipo" defaultValue="correctiva"><option value="correctiva">Correctiva</option><option value="preventiva">Preventiva</option><option value="mejora">Mejora</option></select></Campo>
+          <Campo label="Tipo"><select name="tipo" defaultValue="correctiva">{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
           <Campo label="Vence"><input type="date" name="vence" /></Campo>
           <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" /></Campo>
         </div>

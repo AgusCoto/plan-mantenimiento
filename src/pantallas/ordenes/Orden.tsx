@@ -16,6 +16,7 @@ import { ProveedorCampo, proveedorDe } from "../../comun/proveedor";
 import { EstadoPedido } from "../compras/Compras";
 import { BloqueoVista, ChecklistOrden, RepuestosOrden, tieneBloqueo } from "./Gestion";
 import { hayGestion } from "../../comun/pasos";
+import { TIPO_OT } from "../../datos/tipos";
 import type { Ficha, Orden as TOrden } from "../../datos/tipos";
 
 const err = (x: unknown) => avisar((x as { msg?: string }).msg || "No se pudo hacer el cambio.");
@@ -33,7 +34,7 @@ function Editar({ o }: { o: TOrden }) {
       <Campo label="Título"><input type="text" name="titulo" required defaultValue={o.titulo} /></Campo>
       <Campo label="Descripción"><textarea name="descripcion" defaultValue={o.descripcion || ""} /></Campo>
       <div className="fila">
-        <Campo label="Tipo"><select name="tipo" defaultValue={o.tipo}><option value="correctiva">Correctiva</option><option value="preventiva">Preventiva</option><option value="mejora">Mejora</option></select></Campo>
+        <Campo label="Tipo"><select name="tipo" defaultValue={o.tipo}>{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
         <Campo label="Vence"><input type="date" name="vence" defaultValue={o.vence || ""} /></Campo>
         {hayGestion(d) && <Campo label="Programada para" ayuda="Día en que se hace (Programación semanal)"><input type="date" name="programada" defaultValue={o.programada || ""} /></Campo>}
         <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" defaultValue={o.horas_estimadas != null ? String(o.horas_estimadas).replace(".", ",") : ""} /></Campo>
@@ -168,7 +169,7 @@ export function Orden() {
           <dl style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "var(--e1) var(--e3)", margin: 0 }}>
             <dt className="suave">{tema.t("equipo")}</dt><dd style={{ margin: 0 }}>{e && <Link to={"/equipos/" + e.id}><Codigo>{e.codigo}</Codigo></Link>} {e?.nombre}</dd>
             <dt className="suave">Se carga a</dt><dd style={{ margin: 0 }}>{emp && <Emp sigla={emp.sigla} nombre={emp.nombre} />}</dd>
-            <dt className="suave">Tipo</dt><dd style={{ margin: 0 }}>{({ correctiva: "Correctiva", preventiva: "Preventiva", mejora: "Mejora" })[o.tipo]}</dd>
+            <dt className="suave">Tipo</dt><dd style={{ margin: 0 }}>{TIPO_OT[o.tipo] || o.tipo}</dd>
             <dt className="suave">Asignada a</dt><dd style={{ margin: 0 }}>{d.usuarioDe(o.asignado_a)?.nombre || d.proveedores.find((x) => x.id === o.contratista_id)?.nombre || "Sin asignar"}</dd>
             <dt className="suave">Creada</dt><dd style={{ margin: 0 }}>{fdt(o.creado_en)} · {d.usuarioDe(o.creado_por)?.nombre}</dd>
             {o.vence && <><dt className="suave">Vence</dt><dd style={{ margin: 0 }}>{fd(o.vence)}</dd></>}
