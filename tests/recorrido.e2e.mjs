@@ -95,7 +95,7 @@ prueba("y queda a la vista en la ficha, debajo de los datos", !!(await jefe.$(".
 await jefe.click(".fotos-equipo button:has-text('Agregar fotos')"); await jefe.waitForSelector(".ventana .captura");
 await jefe.setInputFiles(".ventana .captura input[capture]", { name: "frente.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") });
 await jefe.waitForSelector(".ventana .medios img");
-await jefe.setInputFiles(".ventana .captura input[multiple]", [{ name: "lateral.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") }, { name: "tablero.png", mimeType: "image/png", buffer: png }]);
+await jefe.setInputFiles(".ventana .captura input[multiple]", [{ name: "lateral.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPQWBAFAAIWASMtLj6oAAAAAElFTkSuQmCC", "base64") }, { name: "tablero.png", mimeType: "image/png", buffer: png }]);
 await jefe.waitForFunction(() => document.querySelectorAll(".ventana .medios img").length === 3, null, { timeout: 8000 }).catch(() => {});
 prueba("las fotos nuevas se suman a las anteriores, no las reemplazan", (await jefe.$$(".ventana .medios img")).length === 3);
 await jefe.click(".ventana .medios .quitar >> nth=2");
