@@ -692,7 +692,7 @@ prueba("están los 8 indicadores del artículo y el cumplimiento del preventivo"
 const textoInd = await yo2.textContent("main");
 prueba("con sus nombres y referencias", ["MTBF", "MTTR", "Disponibilidad", "Confiabilidad", "Backlog", "CMF", "CPMV", "Distribución por tipo", "más de 90 %", "hasta 20 %"].every((x) => textoInd.includes(x)));
 prueba("la falla con máquina parada cuenta para el MTBF y el MTTR", !/Sin fallas/.test(await yo2.textContent(".kpi.ind[data-ind='1'] .v")) && /h$/.test((await yo2.textContent(".kpi.ind[data-ind='2'] .v")).trim()));
-prueba("la tabla por equipo muestra INY-INY-001 con su disponibilidad", /INY-INY-001/.test(await yo2.textContent(".tabla-ind")) && /%/.test(await yo2.textContent(".tabla-ind tbody tr:first-child")));
+prueba("la tabla por equipo muestra INY-INY-001 con su disponibilidad", /INY-INY-001/.test(await yo2.textContent(".panel:has(h2:text-is('Por equipo')) .tabla-ind")) && /%/.test(await yo2.textContent(".panel:has(h2:text-is('Por equipo')) .tabla-ind tbody tr:first-child")));
 prueba("avisa qué datos faltan para que sean exactos", /sin valor de reposición/.test(await yo2.textContent("main")) && /Falta la facturación/.test(await yo2.textContent("main")));
 prueba("se ve la evolución mes a mes, con 6 gráficos de 12 meses", (await yo2.$$(".evo svg")).length === 6 && (await yo2.$$eval(".evolucion tbody tr", (l) => l.length)) === 12);
 prueba("el mes en curso muestra la falla con parada", Number(await yo2.textContent(".evolucion tbody tr:last-child td:nth-child(3)")) >= 1);
