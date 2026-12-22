@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useDatos } from "../datos/store";
 import { useSesion } from "../datos/sesion";
 import { hayGestion } from "../comun/pasos";
+import { Ico } from "../sistema/iconos";
 import { hoy } from "../comun/formato";
 import { estadoStock, reservas } from "./stock/Stock";
 import { estadoVenc } from "./vencimientos/Vencimientos";
@@ -28,15 +29,19 @@ export function AlertasGestion() {
   const d = useDatos(), s = useSesion();
   if (!hayGestion(d)) return <p className="vacio">{s.usuario?.perfil === "jefe" ? "Para ver estas alertas, corré la migración 20261130000100_gestion.sql en Supabase." : "Todavía no está activado."}</p>;
   const a = alertasGestion(d), p = s.usuario!.perfil;
-  const k = (v: number, t: string, to: string, c: string) => <Link className={"kpi " + (v ? c : "cero")} to={to}><span className="v">{v}</span><span className="k">{t}</span></Link>;
+  const todas: [number, string, string, string, string, boolean?][] = [
+    [a.hoy, "Programadas para hoy", "/programacion", "info", "programacion", p !== "direccion"],
+    [a.fueraRango, "Fuera de rango (7 días)", "/ordenes", "critico", "pulso"],
+    [a.repetidas, "Fallas repetidas", "/analisis#repetidas", "critico", "movimientos", p !== "tecnico"],
+    [a.sugerencias, "Sugerencias de preventivo", "/analisis#sugerencias", "alerta", "calendario", p !== "tecnico"],
+    [a.stock, "Repuestos para pedir", "/stock?ver=pedir", "alerta", "producto"],
+    [a.vencimientos, "Vencimientos", "/vencimientos", "critico", "vencimiento", p !== "tecnico"],
+  ];
+  const l = todas.filter((x) => x[5] !== false), con = l.filter((x) => x[0] > 0), sin = l.filter((x) => !x[0]);
   return (
-    <div className="kpis">
-      {p !== "direccion" && k(a.hoy, "Programadas para hoy", "/programacion", "info")}
-      {k(a.fueraRango, "Fuera de rango (7 días)", "/ordenes", "critico")}
-      {p !== "tecnico" && k(a.repetidas, "Fallas repetidas", "/analisis#repetidas", "critico")}
-      {p !== "tecnico" && k(a.sugerencias, "Sugerencias de preventivo", "/analisis#sugerencias", "alerta")}
-      {k(a.stock, "Repuestos para pedir", "/stock?ver=pedir", "alerta")}
-      {p !== "tecnico" && k(a.vencimientos, "Vencimientos", "/vencimientos", "critico")}
-    </div>
+    <>
+      {con.length > 0 && <div className="kpis alertas">{con.map(([v, t, to, c, ico]) => <Link key={t} className={"kpi con-ico " + c} to={to}><span className={"punta " + c} aria-hidden><Ico n={ico} /></span><span className="v">{v}</span><span className="k">{t}</span></Link>)}</div>}
+      {sin.length > 0 && <div className="sin-novedad"><span className="chico suave">{con.length ? "Sin novedades en:" : "Todo en orden, sin novedades en:"}</span>{sin.map(([, t, to]) => <Link key={t} to={to}><Ico n="tilde" />{t}</Link>)}</div>}
+    </>
   );
 }

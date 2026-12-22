@@ -110,7 +110,7 @@ export function variables(tk: Tokens, o: Opciones): Record<string, string> {
     v[`--${nombre}`] = col;
     v[`--${nombre}-suave`] = mezclar(col, c.superficie, oscuro ? 0.78 : 0.86);
   }
-  const r = { recto: [0, 0, 0], suave: [4, 6, 10], redondeado: [8, 12, 18] }[t.forma.radio] || [4, 6, 10];
+  const r = { recto: [0, 0, 0], suave: [6, 9, 14], redondeado: [9, 14, 20] }[t.forma.radio] || [6, 9, 14];
   v["--r-s"] = r[0] + "px"; v["--r-m"] = r[1] + "px"; v["--r-l"] = r[2] + "px";
   v["--r-pildora"] = t.forma.radio === "recto" ? "0px" : "999px";
   const dens = t.forma.densidad === "auto" ? (o.tactil ? "comoda" : "compacta") : t.forma.densidad;

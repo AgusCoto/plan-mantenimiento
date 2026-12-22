@@ -10,6 +10,7 @@ const P: Record<string, string> = {
   vencimiento: "M12 3l8 3v5.5c0 4.6-3.3 8-8 9.5-4.7-1.5-8-4.9-8-9.5V6zM12 8v4.5M12 15.8v.1",
   proveedores: "M2.5 6h11v11h-11zM13.5 10h4l4 4v3h-8M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17.5 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   externo: "M13 4h7v7M20 4l-9 9M17 14v6H4V7h6",
+  tilde: "M5 12.5l4.5 4.5L19 7.5",
   flecha: "M6 9.5l6 6 6-6",
   puntos: "M5 12h.01M12 12h.01M19 12h.01",
   borrar: "M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10.5 11v5.5M13.5 11v5.5",

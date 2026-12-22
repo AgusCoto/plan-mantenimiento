@@ -150,14 +150,17 @@ function Marco({ perfil }: { perfil: Perfil }) {
     if (!n) { nav("/"); s.salir(); return; }
     confirmar("Hay cargas sin enviar", <>Tenés {n} {n === 1 ? "carga guardada" : "cargas guardadas"} en este celular que todavía no llegaron al servidor. Si salís, se envían cuando vuelvas a ingresar con tu usuario en este celular.</>, "Salir igual", async () => { nav("/"); await s.salir(); });
   };
+  const marca = (
+      <a href="/" className="marca-app" style={{ color: "inherit", textDecoration: "none" }} onClick={(e) => { e.preventDefault(); nav("/"); }}>
+        {tk.marca.logo_url ? <img src={tk.marca.logo_url} alt={tk.marca.nombre} /> : <Logo tema={tk} area={tema.area} tam={36} />}
+        <span>{tk.marca.nombre}<small>{tk.areas[tema.area].nombre}</small></span>
+      </a>
+  );
   const avatar = <span className="avatar" aria-hidden>{u.nombre.trim().split(/\s+/).slice(0, 2).map((x) => x.charAt(0).toUpperCase()).join("")}</span>;
   return (
     <>
-      <header className="barra">
-        <a href="/" className="marca-app" style={{ color: "inherit", textDecoration: "none" }} onClick={(e) => { e.preventDefault(); nav("/"); }}>
-          {tk.marca.logo_url ? <img src={tk.marca.logo_url} alt={tk.marca.nombre} /> : <Logo tema={tk} area={tema.area} tam={36} />}
-          <span>{tk.marca.nombre}<small>{tk.areas[tema.area].nombre}</small></span>
-        </a>
+      <header className={"barra" + (operario ? "" : " con-menu")}>
+        {marca}
         {!operario && <button type="button" className="abrir-buscador" onClick={buscar} aria-label="Buscar en la app" title="Buscar (Ctrl+K)"><Ico n="buscar" /><span>Buscar equipo, orden, repuesto…</span><kbd>Ctrl K</kbd></button>}
         <span className="sp" />
         <EstadoConexion />
@@ -181,7 +184,7 @@ function Marco({ perfil }: { perfil: Perfil }) {
         <div className="op"><Pantallas perfil={perfil} /></div>
       ) : (
         <div className="cuerpo">
-          <nav className="menu" aria-label="Secciones"><Enlaces secs={secs} /></nav>
+          <nav className="menu" aria-label="Secciones">{marca}<Enlaces secs={secs} /></nav>
           <main><div className="contenido"><Pantallas perfil={perfil} /></div></main>
         </div>
       )}

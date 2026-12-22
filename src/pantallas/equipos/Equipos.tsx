@@ -44,7 +44,7 @@ export function Equipos() {
         </div></div>
       {filtros}
       <section className="panel">{l.length ? (
-        <div className="tabla"><table><thead><tr><th>Código</th><th>Equipo</th><th>Empresa dueña</th><th>Dónde está</th><th>Estado</th><th className="n">Órdenes abiertas</th></tr></thead><tbody>
+        <div className="tabla"><table className="compacta t-equipos"><thead><tr><th>Código</th><th>Equipo</th><th>Empresa dueña</th><th>Dónde está</th><th>Estado</th><th className="n">Órdenes abiertas</th></tr></thead><tbody>
           {l.map((e) => { const [t, c] = estadoEquipo(e.estado); const due = d.empresa(e.empresa_duena_id), ubi = d.empresa(e.empresa_ubicacion_id); return (
             <tr className="clic" key={e.id} onClick={() => nav("/equipos/" + e.id)}>
               <td><Codigo>{e.codigo}</Codigo></td><td>{e.nombre}<div className="chico suave">{[e.marca, e.modelo].filter(Boolean).join(" · ")}</div></td>

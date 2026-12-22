@@ -50,7 +50,7 @@ export function Ordenes() {
         {u.perfil !== "direccion" && <label className="opciones"><input type="checkbox" checked={mias} onChange={(e) => setMias(e.target.checked)} /><span>Solo las mías</span></label>}
       </div>
       <section className="panel">{l.length ? (
-        <div className="tabla"><table><thead><tr><th>N.º</th><th>Equipo</th><th>Trabajo</th><th>Prioridad</th><th>Estado</th><th>Asignada a</th><th>Vence</th></tr></thead><tbody>
+        <div className="tabla"><table className="compacta t-ordenes"><thead><tr><th>N.º</th><th>Equipo</th><th>Trabajo</th><th>Prioridad</th><th>Estado</th><th>Asignada a</th><th>Vence</th></tr></thead><tbody>
           {l.map((o) => { const e = d.equipo(o.equipo_id); const emp = d.empresa(o.empresa_cargo_id); return (
             <tr key={o.id} className="clic" onClick={() => nav("/ordenes/" + o.id)}>
               <td className="num"><Link to={"/ordenes/" + o.id} onClick={(x) => x.stopPropagation()}>{ot(o)}</Link><div className="chico suave">{hace(o.creado_en)}</div></td>

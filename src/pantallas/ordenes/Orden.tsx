@@ -163,6 +163,15 @@ function TarjetaFicha({ f }: { f: Ficha }) {
   );
 }
 
+/** En qué paso está la orden, de un vistazo. */
+function Avance({ estado }: { estado: string }) {
+  const pasos = ["Creada", "Asignada", "En curso", "Terminada", "Cerrada"];
+  const i = ({ abierta: 0, asignada: 1, en_curso: 2, esperando_repuesto: 2, terminada: 3, verificada: 3, cerrada: 4 } as Record<string, number>)[estado] ?? 0;
+  return <ol className="avance" aria-label="Avance de la orden">{pasos.map((x, k) => (
+    <li key={x} className={k < i || i === 4 ? "hecho" : k === i ? "actual" : ""} aria-current={k === i ? "step" : undefined}>
+      <span className="bolita">{k < i || i === 4 ? <Ico n="tilde" /> : k + 1}</span><span>{x}{k === i && estado === "esperando_repuesto" && <small>Falta un repuesto</small>}</span></li>))}</ol>;
+}
+
 export function Orden() {
   const { id } = useParams();
   const d = useDatos(), s = useSesion(), tema = useTema(), nav = useNavigate();
@@ -190,6 +199,7 @@ export function Orden() {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}><EstadoOT o={o} /><PrioridadOT p={o.prioridad} />
           {o.parada && <Pastilla c="critico">Máquina parada</Pastilla>}
           {vencida(o) && <Pastilla c="critico">Vencida</Pastilla>}</div></div></div>
+      {o.estado !== "anulada" && <Avance estado={o.estado} />}
 
       {/* Acciones según perfil y estado */}
       <div className="botones">
