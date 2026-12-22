@@ -46,7 +46,7 @@ export function Registro() {
   const l = base.filter((c) => (!u || c.usuario_id === u) && (!grupo[2] || grupo[2].includes(c.tabla)) && (!op || c.operacion === op));
   return (
     <>
-      <div className="encabezado"><div><h1>Registro de cambios</h1><p>Lo anota la base de datos y nadie lo puede editar ni borrar. Muestra los cambios de las órdenes de trabajo; con el filtro se ven equipos, compras, usuarios o configuración. Los ingresos a la app quedan guardados aparte.</p></div></div>
+      <div className="encabezado"><div><h1>Historial de modificaciones</h1><p>Lo anota la base de datos y nadie lo puede editar ni borrar. Muestra los cambios de las órdenes de trabajo; con el filtro se ven equipos, compras, usuarios o configuración. Los ingresos a la app quedan guardados aparte.</p></div></div>
       <div className="filtros">
         <select value={u} onChange={(e) => setU(e.target.value)} aria-label="Persona"><option value="">Todas las personas</option>{d.usuarios.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>
         <select value={g} onChange={(e) => setG(e.target.value)} aria-label="Qué">{GRUPOS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>

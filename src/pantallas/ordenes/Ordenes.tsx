@@ -1,5 +1,5 @@
 // Listado de órdenes de trabajo con filtros, y alta de una orden (desde un reporte o desde un equipo).
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDatos } from "../../datos/store";
 import { useSesion } from "../../datos/sesion";
@@ -20,7 +20,8 @@ export function Ordenes() {
   const u = s.usuario!;
   const gestiona = ["jefe", "encargado"].includes(u.perfil);
   const [q, setQ] = useState("");
-  const [est, setEst] = useState("activas");
+  const [qs] = useSearchParams(); const [est, setEst] = useState(qs.get("estado") || "activas");
+  useEffect(() => setEst(qs.get("estado") || "activas"), [qs]);
   const [pri, setPri] = useState("");
   const [emp, setEmp] = useState("");
   const [mias, setMias] = useState(u.perfil === "tecnico");

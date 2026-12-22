@@ -16,6 +16,7 @@ import { ProveedorCampo, proveedorDe } from "../../comun/proveedor";
 import { EstadoPedido } from "../compras/Compras";
 import { BloqueoVista, ChecklistOrden, RepuestosOrden, tieneBloqueo } from "./Gestion";
 import { hayGestion } from "../../comun/pasos";
+import { Desplegable } from "../../comun/Desplegable";
 import { sb, falla, mensajeError } from "../../datos/supabase";
 import { TIPO_OT } from "../../datos/tipos";
 import type { Ficha, Orden as TOrden } from "../../datos/tipos";
@@ -196,17 +197,18 @@ export function Orden() {
         {responsable && activa && <Link className="boton" to={`/ordenes/${o.id}/ficha`}><Ico n="ordenes" />Cargar {tema.t("ficha").toLowerCase()}</Link>}
         {responsable && activa && <Link className="boton pri" to={`/ordenes/${o.id}/ficha?cierre=1`}>{tema.t("ficha_cierre")}</Link>}
         {responsable && activa && <button className="boton" onClick={() => abrir(<PedirRepuesto o={o} />)}><Ico n="compras" />Pedir repuesto</button>}
-        {responsable && activa && <p className="chico suave" style={{ flexBasis: "100%", margin: 0 }}>Cargá una {tema.t("ficha").toLowerCase()} por cada trabajo, a medida que lo hacés (con sus horas y fotos), y los repuestos con «Pedir repuesto» o en «Repuestos y costos». Cuando esté todo, la <b>{tema.t("ficha_cierre").toLowerCase()}</b> suma todo y la firma el {tema.t("supervisor").toLowerCase()}.</p>}
+        {responsable && activa && <p className="chico suave" style={{ flexBasis: "100%", margin: 0, order: 1 }}>Cargá una {tema.t("ficha").toLowerCase()} por cada trabajo, a medida que lo hacés (con sus horas y fotos), y los repuestos con «Pedir repuesto» o en «Repuestos y costos». Cuando esté todo, la <b>{tema.t("ficha_cierre").toLowerCase()}</b> suma todo y la firma el {tema.t("supervisor").toLowerCase()}.</p>}
         {gestiona && terminada && <button className="boton pri" onClick={() => confirmar("Cerrar la orden", <>¿Cerrar {ot}? Después ya no se modifica. Se descarga el remito interno de la orden.</>, "Cerrar", async () => {
           await llamar("orden_estado", { p_orden: o.id, p_estado: "cerrada" });
           await d.recargar("ordenes"); avisar("Orden cerrada");
           bajarRemito({ ...o, estado: "cerrada", cerrada_en: new Date().toISOString() });
         })}>Cerrar la orden</button>}
         {(terminada || o.estado === "cerrada") && <button className="boton" onClick={() => bajarRemito(o)}><Ico n="descargar" />Remito interno (PDF)</button>}
-        {p === "jefe" && (terminada || o.estado === "cerrada") && <button className="boton" onClick={() => abrir(<Reabrir o={o} ot={ot} />)}>Reabrir</button>}
         {gestiona && !["cerrada", "anulada"].includes(o.estado) && <button className="boton" onClick={() => abrir(<Editar o={o} />)}>Editar / asignar</button>}
-        {p === "jefe" && !["cerrada", "anulada"].includes(o.estado) && <button className="boton peligro" onClick={() => abrir(<Anular o={o} />)}>Anular</button>}
-        {p === "jefe" && <button className="boton peligro" onClick={() => abrir(<Eliminar o={o} ot={ot} alEliminar={() => nav("/ordenes", { replace: true })} />)}>Eliminar</button>}
+        <Desplegable boton={<>Más acciones<Ico n="flecha" /></>} opciones={p !== "jefe" ? [] : [
+          (terminada || o.estado === "cerrada") && { texto: "Reabrir", ayuda: "Vuelve a «en curso» para corregirla", ico: "lapiz", hacer: () => abrir(<Reabrir o={o} ot={ot} />) },
+          !["cerrada", "anulada"].includes(o.estado) && { texto: "Anular", ayuda: "Queda en el historial como anulada", ico: "registro", peligro: true, hacer: () => abrir(<Anular o={o} />) },
+          { texto: "Eliminar", ayuda: "Borra la orden y todo lo cargado", ico: "borrar", peligro: true, hacer: () => abrir(<Eliminar o={o} ot={ot} alEliminar={() => nav("/ordenes", { replace: true })} />) }]} />
       </div>
       {p === "tecnico" && !responsable && activa && <p className="nota">Esta orden está asignada a {d.usuarioDe(o.asignado_a)?.nombre || "otra persona"}. Para trabajar en ella, pedile al encargado que te la asigne.</p>}
 

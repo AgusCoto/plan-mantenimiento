@@ -1,8 +1,8 @@
 // Stock de repuestos: cuánto hay, cuánto está reservado para los preventivos ya generados, mínimo y punto
 // de pedido. El stock solo cambia con movimientos (ingreso, consumo desde una orden, devolución o ajuste
 // por conteo). Al recibir un pedido de compra de reposición, entra solo.
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useDatos } from "../../datos/store";
 import { useSesion } from "../../datos/sesion";
 import { actualizar, insertar, llamar } from "../../datos/cola";
@@ -134,7 +134,8 @@ function Historial({ r }: { r: Repuesto }) {
 export function Stock() {
   const d = useDatos(), s = useSesion();
   const gestiona = ["jefe", "encargado"].includes(s.usuario!.perfil);
-  const [q, setQ] = useState(""); const [filtro, setFiltro] = useState("");
+  const [qs] = useSearchParams(); const [q, setQ] = useState(qs.get("q") || ""); const [filtro, setFiltro] = useState(qs.get("ver") || "");
+  useEffect(() => { setQ(qs.get("q") || ""); setFiltro(qs.get("ver") || ""); }, [qs]);
   const res = useMemo(() => reservas(d), [d]);
   if (!hayGestion(d)) return <><h1>Stock de repuestos</h1><p className="nota">Falta correr la migración <code>20261130000100_gestion.sql</code> en Supabase.</p></>;
   const ql = q.trim().toLowerCase();

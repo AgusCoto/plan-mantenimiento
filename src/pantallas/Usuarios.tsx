@@ -82,7 +82,7 @@ export function Usuarios() {
   const empresasDe = (id: string) => d.usuario_empresas.filter((x) => x.usuario_id === id).map((x) => d.empresa(x.empresa_id)).filter(Boolean);
   return (
     <>
-      <div className="encabezado"><div><h1>Usuarios</h1><p>Cada persona entra con su usuario y queda registrado lo que hace. Alta con «Nuevo usuario». Con «Dar de baja» la persona deja de poder ingresar; su historial se conserva. Un usuario dado de baja se puede eliminar.</p></div><span className="sp" />
+      <div className="encabezado"><div><h1>Usuarios y permisos</h1><p>Cada persona entra con su usuario y queda registrado lo que hace. Alta con «Nuevo usuario». Con «Dar de baja» la persona deja de poder ingresar; su historial se conserva. Un usuario dado de baja se puede eliminar.</p></div><span className="sp" />
         <button className="boton pri" onClick={() => abrir(<FormUsuario />)}>Nuevo usuario</button></div>
       {conPedido.length > 0 && <section className="panel" id="pedidos-clave">
         <h2 style={{ marginTop: 0 }}>Pidieron contraseña nueva</h2>

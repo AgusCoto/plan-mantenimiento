@@ -70,7 +70,7 @@ export function Etiquetas() {
   return (
     <>
       <div className="encabezado"><div><Link to="/equipos" className="chico">← {tema.t("equipos")}</Link><h1>Etiquetas QR y NFC</h1>
-        <p>Tamaño {tk.etiqueta.tamano.replace("x", " × ")} mm, para {tk.etiqueta.hoja === "a4" ? "hoja A4" : "impresora de rollo"}. El tamaño, los campos y el logo se cambian en Apariencia → Etiqueta.</p></div></div>
+        <p>Tamaño {tk.etiqueta.tamano.replace("x", " × ")} mm, para {tk.etiqueta.hoja === "a4" ? "hoja A4" : "impresora de rollo"}. El tamaño, los campos y el logo se cambian en Configuración → Etiqueta QR.</p></div></div>
       {filtros}
       <div className="botones">
         <button className="boton" onClick={() => setSel(new Set(l.map((e) => e.id)))}>Elegir los {l.length} filtrados</button>

@@ -1,5 +1,5 @@
 // Pantallas y menú. El menú se arma por secciones, como en W-Main:
-// Día a día · Equipos · Compras · Consultas e informes · Ajustes.
+// Día a día · Equipos · Stock y compras · Historial · Informes · Ajustes (cada una se pliega).
 import { Navigate, Route } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { Perfil } from "../sistema/tokens";
@@ -28,7 +28,7 @@ import { Vencimientos } from "./vencimientos/Vencimientos";
 import { Turno } from "./operario/Turno";
 import { Ayuda, BuscarFallas, HistorialIntervenciones, InformeMensual, Manuales, ResumenDireccion } from "./Consultas";
 
-export interface ItemMenu { a: string; texto: string; ico: string; insignia?: number; perfiles: Perfil[]; accion?: "cuenta" | "salir" }
+export interface ItemMenu { a: string; texto: string; ico: string; insignia?: number; perfiles: Perfil[]; /** Otras palabras con las que se la puede buscar */ claves?: string }
 export interface Seccion { titulo: string; items: ItemMenu[] }
 
 const MANT: Perfil[] = ["jefe", "encargado", "tecnico"];
@@ -38,43 +38,43 @@ export interface Contadores { nuevos: number; compras: number; prestamos: number
 export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
   return [
     { titulo: "Día a día", items: [
-      { a: "/", texto: "Inicio", ico: "inicio", perfiles: TODOS },
-      { a: "/ordenes", texto: t("ordenes"), ico: "ordenes", perfiles: [...MANT, "direccion"] },
-      { a: "/reportes", texto: t("reportes"), ico: "aviso", insignia: c.nuevos, perfiles: [...MANT, "direccion"] },
-      { a: "/preventivos", texto: "Preventivos", ico: "calendario", insignia: c.preventivos, perfiles: [...MANT, "direccion"] },
-      ...(c.gestion ? [{ a: "/programacion", texto: "Programación semanal", ico: "tablero", perfiles: MANT as Perfil[] }] : []),
+      { a: "/", texto: "Inicio", ico: "inicio", perfiles: TODOS, claves: "tablero pendientes" },
+      { a: "/ordenes", texto: t("ordenes"), ico: "ordenes", perfiles: [...MANT, "direccion"], claves: "ot trabajo" },
+      { a: "/reportes", texto: t("reportes"), ico: "reportes", insignia: c.nuevos, perfiles: [...MANT, "direccion"], claves: "avisos roturas" },
+      { a: "/preventivos", texto: "Preventivos", ico: "calendario", insignia: c.preventivos, perfiles: [...MANT, "direccion"], claves: "plan tareas" },
+      ...(c.gestion ? [{ a: "/programacion", texto: "Programación semanal", ico: "programacion", perfiles: MANT as Perfil[], claves: "agenda semana calendario" }] : []),
       { a: "/reportar", texto: t("reportar"), ico: "reportes", perfiles: ["operario"] },
-      { a: "/escanear", texto: "Escanear QR / NFC", ico: "escanear", perfiles: TODOS },
-      { a: "/resumen", texto: "Resumen para Dirección", ico: "tablero", perfiles: ["jefe", "direccion"] },
+      { a: "/escanear", texto: "Escanear QR / NFC", ico: "escanear", perfiles: TODOS, claves: "camara etiqueta" },
     ] },
     { titulo: "Equipos", items: [
-      { a: "/equipos", texto: t("equipos"), ico: "equipos", perfiles: [...MANT, "direccion"] },
-      { a: "/movimientos", texto: t("movimientos"), ico: "movimientos", insignia: c.prestamos, perfiles: [...MANT, "direccion"] },
-      { a: "/manuales", texto: "Manuales", ico: "libro", perfiles: MANT },
-      { a: "/equipos/etiquetas", texto: "Etiquetas QR y NFC", ico: "qr", perfiles: ["jefe"] },
-      ...(c.gestion ? [{ a: "/vencimientos", texto: "Vencimientos legales", ico: "reloj", insignia: c.vencimientos, perfiles: ["jefe", "encargado", "direccion"] as Perfil[] }] : []),
+      { a: "/equipos", texto: t("equipos"), ico: "equipos", perfiles: [...MANT, "direccion"], claves: "maquinas activos" },
+      { a: "/movimientos", texto: t("movimientos"), ico: "movimientos", insignia: c.prestamos, perfiles: [...MANT, "direccion"], claves: "prestamos reparacion externa bajas" },
+      { a: "/manuales", texto: "Manuales", ico: "libro", perfiles: MANT, claves: "planos documentos plc" },
+      ...(c.gestion ? [{ a: "/vencimientos", texto: "Vencimientos legales", ico: "vencimiento", insignia: c.vencimientos, perfiles: ["jefe", "encargado", "direccion"] as Perfil[], claves: "matafuegos puesta a tierra certificados" }] : []),
+      { a: "/equipos/etiquetas", texto: "Etiquetas QR y NFC", ico: "qr", perfiles: ["jefe"], claves: "imprimir" },
     ] },
-    { titulo: "Compras", items: [
-      { a: "/compras", texto: t("pedidos"), ico: "compras", insignia: c.compras, perfiles: ["jefe", "encargado", "direccion"] },
-      ...(c.gestion ? [{ a: "/stock", texto: "Stock de repuestos", ico: "producto", insignia: c.stock, perfiles: [...MANT, "direccion"] as Perfil[] }] : []),
-      { a: "/proveedores", texto: "Proveedores y contratistas", ico: "usuarios", perfiles: ["jefe", "encargado"] },
+    { titulo: "Stock y compras", items: [
+      ...(c.gestion ? [{ a: "/stock", texto: "Stock de repuestos", ico: "producto", insignia: c.stock, perfiles: [...MANT, "direccion"] as Perfil[], claves: "almacen deposito" }] : []),
+      { a: "/compras", texto: t("pedidos"), ico: "compras", insignia: c.compras, perfiles: ["jefe", "encargado", "direccion"], claves: "aprobar valor hora mano de obra" },
+      { a: "/proveedores", texto: "Proveedores y contratistas", ico: "proveedores", perfiles: ["jefe", "encargado"], claves: "talleres" },
     ] },
-    { titulo: "Consultas e informes", items: [
-      { a: "/fallas", texto: "Buscar fallas anteriores", ico: "buscar", perfiles: [...MANT, "direccion"] },
-      { a: "/intervenciones", texto: "Historial de intervenciones", ico: "reloj", perfiles: [...MANT, "direccion"] },
-      { a: "/externos", texto: "Intervenciones externas", ico: "registro", perfiles: ["jefe", "encargado", "direccion"] },
-      { a: "/indicadores", texto: "Indicadores (MTBF, MTTR…)", ico: "pulso", perfiles: ["jefe", "encargado", "direccion"] },
-      ...(c.gestion ? [{ a: "/analisis", texto: "Análisis de fallas", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] as Perfil[] }] : []),
-      { a: "/informe", texto: "Informe mensual", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] },
-      { a: "/registro", texto: "Historial de modificaciones", ico: "lapiz", perfiles: ["jefe", "direccion"] },
-      { a: "/exportar", texto: "Exportar datos", ico: "descargar", perfiles: ["jefe", "direccion"] },
+    { titulo: "Historial", items: [
+      { a: "/fallas", texto: "Buscar fallas anteriores", ico: "buscar", perfiles: [...MANT, "direccion"], claves: "causas" },
+      { a: "/intervenciones", texto: "Historial de intervenciones", ico: "reloj", perfiles: [...MANT, "direccion"], claves: "fichas trabajos horas" },
+      { a: "/externos", texto: "Intervenciones externas", ico: "externo", perfiles: ["jefe", "encargado", "direccion"], claves: "contratistas talleres" },
+    ] },
+    { titulo: "Informes", items: [
+      { a: "/indicadores", texto: "Indicadores", ico: "pulso", perfiles: ["jefe", "encargado", "direccion"], claves: "mtbf mttr disponibilidad kpi facturacion parametros" },
+      ...(c.gestion ? [{ a: "/analisis", texto: "Análisis de fallas", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] as Perfil[], claves: "pareto causa raiz repetidas" }] : []),
+      { a: "/informe", texto: "Informe mensual", ico: "registro", perfiles: ["jefe", "encargado", "direccion"], claves: "gasto pdf" },
+      { a: "/resumen", texto: "Resumen para Dirección", ico: "tablero", perfiles: ["jefe", "direccion"] },
+      { a: "/exportar", texto: "Exportar datos", ico: "descargar", perfiles: ["jefe", "direccion"], claves: "excel csv respaldo" },
     ] },
     { titulo: "Ajustes", items: [
-      { a: "/apariencia", texto: "Configuración", ico: "configuracion", perfiles: ["jefe"] },
-      { a: "/usuarios", texto: "Usuarios y permisos", ico: "usuarios", insignia: c.usuarios, perfiles: ["jefe"] },
-      { a: "#cuenta", texto: "Mi cuenta", ico: "persona", perfiles: TODOS, accion: "cuenta" },
-      { a: "#salir", texto: "Cerrar sesión", ico: "salir", perfiles: TODOS, accion: "salir" },
-      { a: "/ayuda", texto: "¿Dónde está cada cosa?", ico: "pregunta", perfiles: TODOS },
+      { a: "/usuarios", texto: "Usuarios y permisos", ico: "usuarios", insignia: c.usuarios, perfiles: ["jefe"], claves: "contraseña clave alta baja" },
+      { a: "/apariencia", texto: "Configuración", ico: "configuracion", perfiles: ["jefe"], claves: "apariencia logo colores empresas vocabulario listas etiqueta" },
+      { a: "/registro", texto: "Historial de modificaciones", ico: "lapiz", perfiles: ["jefe", "direccion"], claves: "registro de cambios auditoria" },
+      { a: "/ayuda", texto: "¿Dónde está cada cosa?", ico: "pregunta", perfiles: TODOS, claves: "ayuda" },
     ] },
   ];
 }

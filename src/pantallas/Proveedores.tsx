@@ -1,6 +1,7 @@
 // Proveedores, talleres y contratistas: el jefe y el encargado los cargan; el jefe los edita y desactiva.
 // También se cargan en el momento desde una orden, una ficha, una compra o una reparación externa.
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDatos } from "../datos/store";
 import { useSesion } from "../datos/sesion";
 import { useTema } from "../sistema/tema";
@@ -35,7 +36,9 @@ function FormProveedor({ p }: { p?: Proveedor }) {
 export function Proveedores() {
   const d = useDatos(), s = useSesion(), tema = useTema();
   const jefe = s.usuario!.perfil === "jefe";
-  const [q, setQ] = useState("");
+  const [qs] = useSearchParams();
+  const [q, setQ] = useState(qs.get("q") || "");
+  useEffect(() => setQ(qs.get("q") || ""), [qs]);
   const ql = q.trim().toLowerCase();
   const l = [...d.proveedores].filter((p) => !ql || [p.nombre, p.rubro, p.contacto].join(" ").toLowerCase().includes(ql))
     .sort((a, b) => Number(!a.activo) - Number(!b.activo) || a.nombre.localeCompare(b.nombre));

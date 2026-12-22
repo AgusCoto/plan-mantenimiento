@@ -312,9 +312,9 @@ export function Ayuda() {
   const Q = ({ q, children }: { q: string; children: ReactNode }) => <details className="ayuda"><summary>{q}</summary><div>{children}</div></details>;
   return (
     <>
-      <div className="encabezado"><div><h1>¿Dónde está cada cosa?</h1><p>Respuestas cortas para el día a día. En el celular, todo está en <b>Menú</b> (abajo a la derecha).</p></div></div>
+      <div className="encabezado"><div><h1>¿Dónde está cada cosa?</h1><p>Respuestas cortas para el día a día. {p !== "operario" && <>Para ir directo a un equipo, una orden o una pantalla, usá <b>Buscar</b> (arriba, o Ctrl+K en la computadora). </>}En el celular, el resto está en <b>Menú</b> (abajo a la derecha).</p></div></div>
       <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <Q q="Una máquina falla: ¿cómo la reporto?">Tocá <b>Falla</b> (abajo, en rojo) o escaneá la etiqueta del equipo con la cámara. Elegí qué le pasa, si está parada, y enviá. Podés sumar foto o video.</Q>
+        <Q q="Una máquina falla: ¿cómo la reporto?">{p === "operario" ? <>Tocá <b>Falla</b> (abajo, en rojo)</> : <>Tocá <b>+ Nuevo → {tema.t("reportar")}</b> (arriba)</>} o escaneá la etiqueta del equipo con la cámara. Elegí qué le pasa, si está parada, y enviá. Podés sumar foto o video.</Q>
         <Q q="¿Cómo abro un equipo con el QR o el chip NFC?">Botón <b>Escanear</b> (el redondo de abajo) o <b>Menú → Escanear QR / NFC</b>. También sirve la cámara del celular apuntando al QR. Las etiquetas viejas de W-Main también funcionan.</Q>
         {p !== "operario" && <>
           <Q q="¿Dónde veo mis órdenes de trabajo?"><b>Órdenes</b> (abajo) o <b>Menú → Órdenes de trabajo</b>. En Inicio está «Mis órdenes». Dentro de cada orden se carga la ficha de trabajo y la ficha de cierre.</Q>
@@ -324,12 +324,12 @@ export function Ayuda() {
           <Q q="¿Cómo pido un repuesto?">Dentro de la orden: <b>Pedir repuesto</b>. La orden queda esperando el repuesto hasta que llegue.</Q>
         </>}
         {(p === "jefe" || p === "encargado") && <>
-          <Q q="¿Cómo creo una orden?"><b>Órdenes → Nueva {tema.t("orden_abrev")}</b>, desde la ficha del equipo o desde un reporte de falla (<b>Crear {tema.t("orden_abrev")}</b>). Para un contratista que no está cargado, elegí «+ Cargar uno nuevo…».</Q>
+          <Q q="¿Cómo creo una orden?"><b>+ Nuevo</b> (arriba), <b>Órdenes → Nueva {tema.t("orden_abrev")}</b>, desde la ficha del equipo o desde un reporte de falla (<b>Crear {tema.t("orden_abrev")}</b>). Para un contratista que no está cargado, elegí «+ Cargar uno nuevo…».</Q>
           <Q q="¿Dónde veo todo lo que se hizo?"><b>Menú → Historial de intervenciones</b> (todas las fichas, con filtros y Excel) y <b>Menú → Intervenciones externas</b> (talleres y contratistas, con informe PDF).</Q>
         </>}
         {p === "jefe" && <>
           <Q q="¿Cómo doy de alta un equipo e imprimo su etiqueta?"><b>Equipos → Relevamiento</b>. Al guardar se genera el código, el QR y la etiqueta. Varias juntas: <b>Menú → Etiquetas QR y NFC</b>.</Q>
-          <Q q="¿Cómo reubico, presto o doy de baja un equipo?">En la ficha del equipo: <b>Reubicar</b>, <b>Dar de baja</b> (con informe de baja en PDF) y <b>Préstamo, reparación externa…</b>.</Q>
+          <Q q="¿Cómo reubico, presto o doy de baja un equipo?">En la ficha del equipo: <b>Más acciones</b> → Reubicar, Préstamo, Reparación externa o Dar de baja (con informe de baja en PDF).</Q>
           <Q q="¿Cómo apruebo compras?"><b>Menú → Pedidos de compra</b>: Aprobar o Rechazar. Lo que pedís vos queda aprobado.</Q>
           <Q q="¿Usuarios, nombres, colores y logo?"><b>Menú → Usuarios y permisos</b> (alta, baja, eliminar, contraseñas) y <b>Menú → Configuración</b> (apariencia, empresas y siglas, vocabulario, campos de la ficha, etiqueta QR).</Q>
         </>}

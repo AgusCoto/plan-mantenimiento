@@ -54,7 +54,7 @@ Tecnología: React + Vite + TypeScript · Supabase (Postgres, Auth, Storage, Edg
 - **Borrar intervenciones** (Historial de intervenciones): el jefe las borra directo, con el motivo; el encargado y los técnicos piden el borrado y el jefe lo autoriza o lo rechaza (le llega el aviso). Se borran con sus fotos y firma; si era la ficha de cierre, la orden vuelve a «en curso». Queda el registro de cada pedido con un resumen de lo borrado.
 - **Tipo de mantenimiento** (correctiva, preventiva, predictiva, calibración o mejora): se elige a la vista al crear la orden y el jefe o el encargado lo confirman o lo corrigen en la ficha de cierre.
 - **Orden mal cerrada**: el jefe la puede **reabrir** (con el motivo; la ficha de cierre pasa a ficha común, sin firma) o **eliminar** (escribiendo su número para confirmar). Al eliminarla se borran sus fichas, fotos, firma y costos, los repuestos que usó vuelven al stock y, si venía de un reporte, el reporte vuelve a la bandeja.
-- **Toda orden** se cierra con la firma del responsable del área en el celular del técnico (no necesita cuenta). El nombre del cargo se cambia en Apariencia → palabras de la app.
+- **Toda orden** se cierra con la firma del responsable del área en el celular del técnico (no necesita cuenta). El nombre del cargo se cambia en Configuración → palabras de la app.
 - Todos los permisos los controla la base (RLS). La app solo muestra lo que la base deja.
 
 ## 2. Crear el proyecto de Supabase
@@ -227,7 +227,7 @@ Cada equipo tiene un enlace `https://<dirección de la app>/e/<CÓDIGO>`. El QR 
 **Equipos → Relevamiento**, en la máquina, con el celular: foto de la chapa, tipo, empresa dueña, datos y ubicación. Al guardar, la base genera el código y aparece la etiqueta lista para imprimir o grabar.
 
 ### Imprimir
-1. **Apariencia → Etiqueta**: tamaño (**50×30, 70×40 o 100×50 mm**), campos visibles, logo, y si se imprime en **hoja A4** o **impresora de rollo**.
+1. **Menú → Configuración → Etiqueta**: tamaño (**50×30, 70×40 o 100×50 mm**), campos visibles, logo, y si se imprime en **hoja A4** o **impresora de rollo**.
 2. **Equipos → Etiquetas**: filtrá (empresa, tipo, estado), **Elegir los filtrados** (o tildá uno por uno) → **PDF**.
 3. Al imprimir el PDF: escala **100 % / Tamaño real** (no «Ajustar a la página»).
    - **A4**: hojas de etiquetas autoadhesivas o papel adhesivo y cortar por las líneas.
@@ -280,20 +280,23 @@ W-Main sigue funcionando hasta que decidas el cambio. La app nueva se instala **
 
 ## 11 bis. Empresas, proveedores y contratistas
 
-- **Siglas de las empresas** (Apariencia → Estados y empresas): se pueden cambiar mientras la empresa **no tenga equipos activos**. Los equipos dados de baja conservan su código viejo; los nuevos toman la sigla nueva y empiezan en 001.
+- **Siglas de las empresas** (Configuración → Estados y empresas): se pueden cambiar mientras la empresa **no tenga equipos activos**. Los equipos dados de baja conservan su código viejo; los nuevos toman la sigla nueva y empiezan en 001.
 - **Proveedores y contratistas** (menú): talleres, contratistas y proveedores de repuestos. Además, en cualquier lista de contratista, taller o proveedor (orden de trabajo, ficha, compra, reparación externa, ficha del equipo) está la opción **«+ Cargar uno nuevo…»** para escribir el nombre, el rubro y el teléfono en el momento. Los cargan el jefe y el encargado; el jefe los edita o desactiva.
 
 ## 11 ter. Preventivos, menú y consultas (como W-Main)
 
-- **Menú** por secciones: Día a día, Equipos, Compras, Consultas e informes y Ajustes. En el celular, abajo: **Inicio**, **Órdenes**, el botón grande **Escanear** (lee el QR también en iPhone, o el chip NFC en Android), **Falla** (en rojo, para reportar) y **Menú**.
+- **Buscar** (arriba, o **Ctrl+K** en la computadora): encuentra equipos (por código, nombre, marca o serie), órdenes, repuestos, proveedores y cualquier pantalla, aunque la llames de otra forma («MTBF», «auditoría»).
+- **+ Nuevo** (arriba): orden de trabajo, reporte de falla, tarea preventiva, pedido de compra o equipo, según el perfil. **Tu nombre** (arriba a la derecha): Mi cuenta, ayuda y Cerrar sesión.
+- **Menú** por secciones que se pliegan: Día a día, Equipos, Stock y compras, Historial, Informes y Ajustes. Cada dispositivo recuerda las que dejaste abiertas, y una sección plegada muestra cuántos pendientes tiene adentro. En el celular, abajo: **Inicio**, **Órdenes**, el botón grande **Escanear** (lee el QR también en iPhone, o el chip NFC en Android), **Fallas** (los reportes; para el operario es **Falla** y abre el formulario para avisar) y **Menú**.
+- **Más acciones** (en la ficha del equipo y en la orden): lo que se usa menos, con lo delicado (Anular, Eliminar, Dar de baja) al final y en rojo.
 - **Preventivos** (Menú → Preventivos, y en la ficha de cada equipo): tareas cada N días, semanas, meses, años u horas de uso. Tarjetas **Vencidas / Próximas / Al día / Sin datos** (también en Inicio) y la lista con lo más urgente primero. El jefe arma el plan; el jefe y el encargado tocan **Generar orden** (o «Ya se hizo»). Al terminar la orden, la tarea queda al día. Los vencidos llegan en los avisos diarios.
-- **Consultas e informes**: Buscar fallas anteriores, Historial de intervenciones (con Excel), Intervenciones externas, Informe mensual y Resumen para Dirección (se imprimen o guardan en PDF), Historial de modificaciones y Exportar datos. **Manuales** reúne los documentos de todos los equipos. **¿Dónde está cada cosa?** explica dónde se hace cada cosa.
+- **Historial e Informes**: Buscar fallas anteriores, Historial de intervenciones (con Excel), Intervenciones externas, Informe mensual y Resumen para Dirección (se imprimen o guardan en PDF), Historial de modificaciones y Exportar datos. **Manuales** reúne los documentos de todos los equipos. **¿Dónde está cada cosa?** explica dónde se hace cada cosa.
 - La app se llama **W-Main · Plan de mantenimiento** y el perfil del jefe figura como **Gerente de mantenimiento** (se cambia en Configuración → Vocabulario).
 
 ## 12. Remito interno e intervenciones externas
 
 - **Remito interno de la orden**: al cerrar una orden se descarga solo un PDF «Remito interno RI-<número de la orden>» con el equipo, la empresa a la que se carga, los trabajos (quién, cuándo, horas), la causa, los repuestos y costos, las fotos, la firma del supervisor (equipos críticos) y lugar para las firmas de mantenimiento y producción. Se puede volver a bajar desde la orden (**Remito interno (PDF)**). Es un documento interno: no reemplaza al remito ni a la factura fiscal (ARCA).
-- **Informe de baja de un equipo**: al dar de baja un equipo (botón **Dar de baja** en su ficha) se pide la fecha, el destino, el **motivo detallado**, quién lo retira y el valor de venta o recupero. Se descarga solo un PDF con esos datos y el historial completo del equipo (órdenes, fallas, horas de parada, costo de mantenimiento y movimientos). La ficha del equipo muestra la baja con su motivo y el informe se vuelve a bajar desde ahí o desde **Movimientos → Historial → Bajas**.
+- **Informe de baja de un equipo**: al dar de baja un equipo (**Más acciones → Dar de baja** en su ficha) se pide la fecha, el destino, el **motivo detallado**, quién lo retira y el valor de venta o recupero. Se descarga solo un PDF con esos datos y el historial completo del equipo (órdenes, fallas, horas de parada, costo de mantenimiento y movimientos). La ficha del equipo muestra la baja con su motivo y el informe se vuelve a bajar desde ahí o desde **Movimientos → Historial → Bajas**.
 - **Intervenciones externas** (menú): todos los casos en que un equipo **salió de planta para repararlo** (Reparación externa) o en que **un contratista trabajó en él** (ficha cargada por el jefe a nombre del contratista). Cada caso tiene su **Informe PDF** (taller o contratista, fechas, días fuera, costo, remito, garantía, fotos y firmas) y el listado se filtra por empresa, tipo y fechas y se exporta a Excel.
 
 ## 12 bis. Indicadores de mantenimiento

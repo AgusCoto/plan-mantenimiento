@@ -1,7 +1,7 @@
 // Ficha del equipo: placa con sus datos, QR, historial, órdenes, documentos y movimientos.
 // El jefe ve todo y edita; el técnico entra directo al historial y las órdenes.
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useDatos } from "../../datos/store";
 import { useSesion } from "../../datos/sesion";
 import { useTema } from "../../sistema/tema";
@@ -14,7 +14,8 @@ import { ArchivoPegable, Captura, urlFirmada, useUrl, type Medio } from "../../c
 import { insertar, actualizar, llamar } from "../../datos/cola";
 import { BotonNFC, datosEtiqueta } from "./Recien";
 import { Ico } from "../../sistema/iconos";
-import { AccionesEquipo } from "../movimientos/AccionesEquipo";
+import { useAccionesEquipo } from "../movimientos/AccionesEquipo";
+import { Desplegable } from "../../comun/Desplegable";
 import { pdfBaja } from "../../comun/informes";
 import { subirDocumento, subirFotosEquipo } from "../../comun/documentos";
 import { FormPreventivo, ListaPrev } from "../preventivos/Preventivos";
@@ -98,11 +99,11 @@ export function AbrirDoc({ doc }: { doc: Documento }) {
 
 export function Ficha() {
   const { id } = useParams();
-  const [qs] = useSearchParams();
+  const [qs] = useSearchParams(), nav = useNavigate();
   const d = useDatos(), s = useSesion(), tema = useTema();
   const perfil = s.usuario!.perfil;
   const [tab, setTab] = useState(qs.get("vista") === "tecnico" ? "ordenes" : "historial");
-  const e = d.equipo(id);
+  const e = d.equipo(id), acciones = useAccionesEquipo(e);
   if (!e) return <><h1>{tema.t("equipo")} no encontrado</h1><p className="suave">No existe o no tenés acceso a su empresa. <Link to="/equipos">Volver</Link></p></>;
   const tipo = d.tipos_equipo.find((t) => t.sigla === e.tipo);
   const due = d.empresa(e.empresa_duena_id), ubi = d.empresa(e.empresa_ubicacion_id);
@@ -139,9 +140,10 @@ export function Ficha() {
           {e.estado !== "baja" && <Link className="boton" to={"/reportar/" + e.id}><Ico n="reportes" />{tema.t("reportar")}</Link>}
           {e.estado !== "baja" && pasosTurno(d, e).length > 0 && <Link className="boton" to={"/turno/" + e.id}><Ico n="calendario" />Checklist de turno</Link>}
           {["jefe", "encargado"].includes(perfil) && e.estado !== "baja" && <Link className="boton pri" to={"/ordenes/nueva?equipo=" + e.id}><Ico n="mas" />Nueva {tema.t("orden_abrev")}</Link>}
-          {perfil === "jefe" && <Link className="boton" to={`/equipos/${e.id}/editar`}>Editar ficha</Link>}
-          {perfil === "jefe" && e.estado !== "baja" && <button className="boton" onClick={() => abrir(<NuevoDocumento e={e} />)}><Ico n="libro" />Cargar manual</button>}
-          <AccionesEquipo e={e} />
+          <Desplegable boton={<>Más acciones<Ico n="flecha" /></>} opciones={[
+            perfil === "jefe" && { texto: "Editar ficha", ayuda: "Datos, ubicación y criticidad", ico: "lapiz", hacer: () => nav(`/equipos/${e.id}/editar`) },
+            perfil === "jefe" && e.estado !== "baja" && { texto: "Cargar manual", ayuda: "Manual, plano o programa de PLC", ico: "libro", hacer: () => abrir(<NuevoDocumento e={e} />) },
+            ...acciones]} />
           {e.estado === "baja" && ["jefe", "encargado", "direccion"].includes(perfil) && <button className="boton" onClick={async () => {
             try { descargar(`informe-baja-${e.codigo}.pdf`, await pdfBaja(d, tema.tokens, e.id, tema.t("orden_abrev"))); } catch { avisar("No se pudo armar el informe de baja."); }
           }}><Ico n="descargar" />Informe de baja (PDF)</button>}
@@ -158,7 +160,7 @@ export function Ficha() {
             <dt>Dónde está</dt><dd>{ubi && <Emp sigla={ubi.sigla} nombre={ubi.nombre} />}{ubi?.id !== due?.id && <> <Pastilla c="info">En otra empresa</Pastilla></>}<div className="chico suave">{[d.areas.find((a) => a.id === e.area_id)?.nombre, e.ubicacion].filter(Boolean).join(" · ") || ""}</div></dd>
             {e.horometro != null && <><dt>{tema.t("horometro")}</dt><dd>{nf.format(e.horometro)} h <span className="chico suave">({fd(e.horometro_fecha)})</span></dd></>}
             {verDocs && <><dt>Manuales</dt><dd>{manuales.length ? manuales.map((m, i) => <span key={m.id}>{i > 0 && " · "}<AbrirDoc doc={m} /></span>)
-              : <span className="suave">{perfil === "jefe" ? "Ninguno cargado: tocá «Cargar manual»" : "Ninguno cargado"}</span>}</dd></>}
+              : <span className="suave">{perfil === "jefe" ? "Ninguno cargado: cargalo desde «Más acciones»" : "Ninguno cargado"}</span>}</dd></>}
             {["jefe", "encargado", "direccion"].includes(perfil) && <><dt>Indicadores (12 meses)</dt><dd className="ind-equipo"><IndicadoresEquipo e={e} /></dd></>}
             {e.valor_reposicion != null && perfil === "jefe" && <><dt>Valor de reposición</dt><dd>{pesos(Number(e.valor_reposicion))}</dd></>}
             <dt>Alta</dt><dd>{fd(e.creado_en)}{d.usuarioDe(e.creado_por) ? " · " + d.usuarioDe(e.creado_por)!.nombre : ""}</dd>

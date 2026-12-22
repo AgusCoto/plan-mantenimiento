@@ -7,12 +7,12 @@ import { useSesion } from "../../datos/sesion";
 import { useTema } from "../../sistema/tema";
 import { llamar } from "../../datos/cola";
 import { sb } from "../../datos/supabase";
-import { Campo, Ventana, abrir, avisar, cerrar, descargar } from "../../comun/ui";
+import { Campo, Ventana, abrir, avisar, descargar } from "../../comun/ui";
 import { pdfBaja } from "../../comun/informes";
 import { ProveedorCampo, proveedorDe } from "../../comun/proveedor";
 import { Captura, subirAdjuntos, type Medio } from "../../comun/archivos";
 import { hoy } from "../../comun/formato";
-import { Ico } from "../../sistema/iconos";
+import type { Opcion } from "../../comun/Desplegable";
 import type { Adjunto, Equipo, Movimiento } from "../../datos/tipos";
 
 export const numero = (s: string | undefined) => (s ? Number(s.replace(/\./g, "").replace(",", ".")) : null);
@@ -135,31 +135,19 @@ function Estado({ e, a }: { e: Equipo; a: "operativo" | "detenido" }) {
   );
 }
 
-export function AccionesEquipo({ e }: { e: Equipo }) {
+/** Lo que se puede hacer con el equipo desde «Más acciones» en su ficha, según el perfil. */
+export function useAccionesEquipo(e: Equipo | undefined): Opcion[] {
   const d = useDatos(), s = useSesion(), tema = useTema();
   const p = s.usuario!.perfil;
-  if (e.estado === "baja" || !["jefe", "encargado"].includes(p)) return null;
-  const tramite = ocupado(d, e);
-  const opciones: [string, string, () => void, boolean?][] = [
-    ...(p === "jefe" ? [
-      ["Reubicar", "Cambiar de área o de lugar dentro de la misma empresa", () => abrir(<Reubicar e={e} />)],
-      [tema.t("prestamo"), "Llevarlo a otra empresa del grupo", () => abrir(<Prestamo e={e} />), !!tramite],
-      [tema.t("reparacion_externa"), "Mandarlo a reparar a un taller o proveedor", () => abrir(<ReparacionExterna e={e} />), !!tramite],
-    ] as [string, string, () => void, boolean?][] : []),
-    ...(e.estado === "operativo" ? [["Marcar detenido", "Por ejemplo, por seguridad", () => abrir(<Estado e={e} a="detenido" />)]] as [string, string, () => void][] : []),
-    ...(["detenido", "en_reparacion"].includes(e.estado) ? [["Marcar operativo", "Revisado y funcionando", () => abrir(<Estado e={e} a="operativo" />)]] as [string, string, () => void][] : []),
-    ...(p === "jefe" ? [["Dar de baja", "Venta, desguace o chatarra", () => abrir(<Baja e={e} />)]] as [string, string, () => void][] : []),
-  ];
-  return (<>
-    {p === "jefe" && <button className="boton" onClick={() => abrir(<Reubicar e={e} />)}>Reubicar</button>}
-    {p === "jefe" && <button className="boton peligro" onClick={() => abrir(<Baja e={e} />)}>Dar de baja</button>}
-    <button className="boton" onClick={() => abrir(
-      <Ventana titulo={"Movimientos de " + e.codigo}>
-        {tramite && <p className="nota">Tiene un {tramite.tipo === "prestamo" ? "préstamo" : "envío a reparación"} en trámite: se sigue en Movimientos.</p>}
-        <div className="lista">{opciones.map(([t, ayuda, fn, deshab]) => (
-          <button key={t} className="item" style={{ textAlign: "left", cursor: deshab ? "not-allowed" : "pointer", opacity: deshab ? 0.5 : 1, background: "none", font: "inherit", color: "inherit", width: "100%" }}
-            disabled={deshab} onClick={() => { cerrar(); setTimeout(fn, 0); }}>
-            <div className="cuerpo-item"><div className="t">{t}</div><div className="meta">{ayuda}</div></div></button>))}</div>
-      </Ventana>)}><Ico n="movimientos" />{p === "jefe" ? "Préstamo, reparación externa…" : tema.t("movimientos")}</button>
-  </>);
+  if (!e || e.estado === "baja" || !["jefe", "encargado"].includes(p)) return [];
+  const tramite = ocupado(d, e), jefe = p === "jefe";
+  const enTramite = tramite ? `Tiene ${tramite.tipo === "prestamo" ? "un préstamo" : "un envío a reparación"} en trámite: se sigue en ${tema.t("movimientos")}` : null;
+  return ([
+    e.estado === "operativo" && { texto: "Marcar detenido", ayuda: "Por ejemplo, por seguridad", ico: "power", hacer: () => abrir(<Estado e={e} a="detenido" />) },
+    ["detenido", "en_reparacion"].includes(e.estado) && { texto: "Marcar operativo", ayuda: "Revisado y funcionando", ico: "power", hacer: () => abrir(<Estado e={e} a="operativo" />) },
+    jefe && { texto: "Reubicar", ayuda: "Cambiar de área o de lugar en la misma empresa", ico: "movimientos", hacer: () => abrir(<Reubicar e={e} />) },
+    jefe && { texto: tema.t("prestamo"), ayuda: enTramite || "Llevarlo a otra empresa del grupo", ico: "externo", hacer: () => abrir(<Prestamo e={e} />), deshabilitada: !!tramite },
+    jefe && { texto: tema.t("reparacion_externa"), ayuda: enTramite || "Mandarlo a un taller o proveedor", ico: "proveedores", hacer: () => abrir(<ReparacionExterna e={e} />), deshabilitada: !!tramite },
+    jefe && { texto: "Dar de baja", ayuda: "Venta, desguace o chatarra", ico: "borrar", peligro: true, hacer: () => abrir(<Baja e={e} />) },
+  ] as (Opcion | false)[]).filter(Boolean) as Opcion[];
 }

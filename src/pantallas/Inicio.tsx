@@ -8,6 +8,7 @@ import { useTema } from "../sistema/tema";
 import { sb } from "../datos/supabase";
 import { Ventana, abrir, avisar, Codigo, Pastilla } from "../comun/ui";
 import { guardarPreferencias } from "./MiCuenta";
+import { Ico } from "../sistema/iconos";
 import { hace } from "../comun/formato";
 import type { Perfil } from "../sistema/tokens";
 import { InicioOperario } from "./operario/InicioOperario";
@@ -41,11 +42,11 @@ function ReportesNuevos() {
 function Pendientes() {
   const d = useDatos(), tema = useTema();
   const abiertas = d.ordenes.filter((o) => !["cerrada", "anulada", "terminada", "verificada"].includes(o.estado));
-  const k = (v: number, t: string, a: string, c = "") => <Link className={"kpi " + c} to={a}><span className="v">{v}</span><span className="k">{t}</span></Link>;
+  const k = (v: number, t: string, a: string, c = "") => <Link className={"kpi " + (v ? c : "cero")} to={a}><span className="v">{v}</span><span className="k">{t}</span></Link>;
   return (
     <div className="kpis">
       {k(abiertas.length, tema.t("ordenes") + " abiertas", "/ordenes", abiertas.some((o) => o.prioridad === "urgente") ? "critico" : "")}
-      {k(abiertas.filter((o) => o.estado === "esperando_repuesto").length, "Esperando repuesto", "/ordenes", "alerta")}
+      {k(abiertas.filter((o) => o.estado === "esperando_repuesto").length, "Esperando repuesto", "/ordenes?estado=esperando_repuesto", "alerta")}
       {k(d.reportes_falla.filter((r) => r.estado === "nuevo").length, tema.t("reportes") + " nuevos", "/reportes")}
       {k(d.pedidos_compra.filter((p) => p.estado === "pendiente").length, "Compras por aprobar", "/compras")}
       {k(d.movimientos_equipo.filter((m) => m.estado === "solicitado").length, "Préstamos por aprobar", "/movimientos")}
@@ -141,11 +142,11 @@ export function Inicio() {
   return (
     <>
       <div className="encabezado"><div><h1>{hora < 13 ? "Buen día" : hora < 20 ? "Buenas tardes" : "Buenas noches"}, {u.nombre.split(" ")[0]}</h1><p>{tema.t(u.perfil)}</p></div><span className="sp" />
-        <button className="boton chico" onClick={() => abrir(<Personalizar inicial={orden} perfil={u.perfil} alGuardar={setPropio} />)}>Ordenar mi inicio</button></div>
-      <div className="grilla g2">
-        {orden.filter((o) => o.visible).map((o) => { const t = TARJETAS.find((x) => x.id === o.id)!; return <Seccion key={o.id} titulo={t.titulo}><t.Vista /></Seccion>; })}
+        <button className="boton chico" onClick={() => abrir(<Personalizar inicial={orden} perfil={u.perfil} alGuardar={setPropio} />)}><Ico n="configuracion" />Ordenar mi inicio</button></div>
+      <div className="grilla g2 inicio-tarjetas">
+        {orden.filter((o) => o.visible).map((o) => { const t = TARJETAS.find((x) => x.id === o.id)!; return <Seccion key={o.id} titulo={t.titulo} ancho={t.id === "pendientes" || t.id === "gestion"}><t.Vista /></Seccion>; })}
       </div>
     </>
   );
 }
-const Seccion = ({ titulo, children }: { titulo: string; children: ReactNode }) => <section className="panel"><h2>{titulo}</h2>{children}</section>;
+const Seccion = ({ titulo, children, ancho }: { titulo: string; children: ReactNode; ancho?: boolean }) => <section className={"panel" + (ancho ? " ancho" : "")}><h2>{titulo}</h2>{children}</section>;

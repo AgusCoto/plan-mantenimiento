@@ -32,7 +32,7 @@ function Resolver({ p, aprobar }: { p: Pedido; aprobar: boolean }) {
     </Ventana>
   );
 }
-function NuevoPedido() {
+export function NuevoPedido() {
   const d = useDatos(), tema = useTema();
   return (
     <Ventana titulo={"Nuevo " + tema.t("pedido").toLowerCase()} ok="Pedir" onSubmit={async (v) => {
@@ -96,9 +96,9 @@ function ValorHora() {
   return (
     <section className="panel form">
       <h2 style={{ margin: 0 }}>Costo de la mano de obra</h2>
-      <div className="fila" style={{ alignItems: "end" }}>
+      <div className="fila valor-hora">
         <Campo label="Valor hora del técnico ($)" ayuda="Se usa para calcular el costo de cada orden (horas de las fichas × valor hora)"><input type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} /></Campo>
-        <button className="boton chico" onClick={async () => { try { await actualizar("config", "valor_hora_tecnico", { valor: monto(v) || 0 }, "clave"); await d.recargar("config"); avisar("Valor hora guardado"); } catch (x) { avisar((x as { msg?: string }).msg || "No se pudo guardar"); } }}>Guardar</button>
+        <button className="boton" onClick={async () => { try { await actualizar("config", "valor_hora_tecnico", { valor: monto(v) || 0 }, "clave"); await d.recargar("config"); avisar("Valor hora guardado"); } catch (x) { avisar((x as { msg?: string }).msg || "No se pudo guardar"); } }}>Guardar</button>
       </div>
     </section>
   );

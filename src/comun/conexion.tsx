@@ -51,6 +51,7 @@ export function EstadoConexion() {
   const txt = !en ? `Sin señal${cantidad ? `: ${cantidad} ${cantidad === 1 ? "carga pendiente" : "cargas pendientes"}` : ""}`
     : cantidad ? `Enviando ${cantidad} ${cantidad === 1 ? "carga" : "cargas"}…`
     : rechazadas ? `${rechazadas} ${rechazadas === 1 ? "carga rechazada" : "cargas rechazadas"}` : "Conectado";
-  return <button type="button" className={"conexion" + (!en ? " sin" : cantidad || rechazadas ? " pend" : "")} role="status" aria-live="polite"
-    onClick={() => abrir(<Pendientes />)} title="Ver cargas pendientes">{txt}</button>;
+  const bien = en && !cantidad && !rechazadas;
+  return <button type="button" className={"conexion" + (!en ? " sin" : cantidad || rechazadas ? " pend" : " bien")} role="status" aria-live="polite"
+    onClick={() => abrir(<Pendientes />)} title={bien ? "Conectado" : "Ver cargas pendientes"}><span>{txt}</span></button>;
 }

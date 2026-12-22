@@ -28,14 +28,14 @@ export function AlertasGestion() {
   const d = useDatos(), s = useSesion();
   if (!hayGestion(d)) return <p className="vacio">{s.usuario?.perfil === "jefe" ? "Para ver estas alertas, corré la migración 20261130000100_gestion.sql en Supabase." : "Todavía no está activado."}</p>;
   const a = alertasGestion(d), p = s.usuario!.perfil;
-  const k = (v: number, t: string, to: string, c: string) => <Link className={"kpi " + (v ? c : "ok")} to={to}><span className="v">{v}</span><span className="k">{t}</span></Link>;
+  const k = (v: number, t: string, to: string, c: string) => <Link className={"kpi " + (v ? c : "cero")} to={to}><span className="v">{v}</span><span className="k">{t}</span></Link>;
   return (
     <div className="kpis">
       {p !== "direccion" && k(a.hoy, "Programadas para hoy", "/programacion", "info")}
       {k(a.fueraRango, "Fuera de rango (7 días)", "/ordenes", "critico")}
       {p !== "tecnico" && k(a.repetidas, "Fallas repetidas", "/analisis#repetidas", "critico")}
       {p !== "tecnico" && k(a.sugerencias, "Sugerencias de preventivo", "/analisis#sugerencias", "alerta")}
-      {k(a.stock, "Repuestos para pedir", "/stock", "alerta")}
+      {k(a.stock, "Repuestos para pedir", "/stock?ver=pedir", "alerta")}
       {p !== "tecnico" && k(a.vencimientos, "Vencimientos", "/vencimientos", "critico")}
     </div>
   );

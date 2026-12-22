@@ -38,6 +38,16 @@ async function firmar(p, nombre) {
   for (let i = 1; i <= 12; i++) await p.mouse.move(cv.x + 30 + i * 18, cv.y + 120 - Math.sin(i / 2) * 50);
   await p.mouse.up();
 }
+/** Abre la sección del menú (se pliegan) y espera la opción. */
+async function enMenu(p, href, extra = "") {
+  await p.waitForSelector(`nav.menu a[href='${href}']`, { state: "attached" });
+  const cerrada = await p.$(`nav.menu .seccion-menu:not(.abierta):has(a[href='${href}']) .plegar`);
+  if (cerrada) await cerrada.click();
+  return p.waitForSelector(`nav.menu a[href='${href}']${extra}`);
+}
+/** Elige una opción de un menú desplegable («Más acciones», «Nuevo», el usuario). */
+async function elegir(p, opcion, boton = "main button:has-text('Más acciones')") { await p.click(boton); await p.click(`[role=menu] [role=menuitem]:has-text('${opcion}')`); }
+const enAcciones = async (p) => { const b = await p.$("main button:has-text('Más acciones')"); if (!b) return ""; await b.click(); const t = await p.textContent("[role=menu]"); await p.keyboard.press("Escape"); return t; };
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
 // Usuarios (la primera cuenta del jefe, como en el README; el resto, como si los creara el jefe)
@@ -50,7 +60,7 @@ for (const [u, n, p, e] of [["tecnico", "Diego Ríos", "tecnico", "INY"], ["tecn
 console.log("Equipos y relevamiento");
 const jefe = await como("jefe");
 await foto(jefe, "10-inicio-jefe");
-await jefe.click("nav a[href='/equipos']"); await jefe.click("text=Relevamiento");
+await (await enMenu(jefe, "/equipos")).click(); await jefe.click("text=Relevamiento");
 prueba("la foto de la chapa se saca en el momento o se elige de la galería", !!(await jefe.$("label:has-text('Sacar foto') input[name=chapa][capture]"))
   && !!(await jefe.$("label:has-text('Elegir de la galería') input[name='chapa@galeria']:not([capture])")));
 prueba("en la computadora aparece «Pegar captura»", await jefe.isVisible(".elegir-foto button:has-text('Pegar captura')"));
@@ -83,8 +93,8 @@ await jefe.click("text=Ver la ficha"); await jefe.waitForSelector(".placa"); awa
 const placa = await jefe.textContent(".placa");
 prueba("la ficha muestra empresa dueña, dónde está (prestado) y la foto de la chapa", /Productos de limpieza/.test(placa) && /Inyectora de plásticos/.test(placa) && !!(await jefe.$(".placa img[alt='Foto de la chapa']")), placa.slice(0, 200));
 const idApl = jefe.url().split("/").pop();
-prueba("la ficha avisa que no tiene manual", /Ninguno cargado: tocá «Cargar manual»/.test(await jefe.textContent(".placa")));
-await jefe.click(".encabezado button:has-text('Cargar manual')"); await jefe.waitForSelector(".ventana form");
+prueba("la ficha avisa que no tiene manual", /Ninguno cargado: cargalo desde «Más acciones»/.test(await jefe.textContent(".placa")));
+await elegir(jefe, "Cargar manual"); await jefe.waitForSelector(".ventana form");
 prueba("«Cargar manual» viene con el tipo «Manual» elegido", (await jefe.$eval(".ventana select[name=categoria]", (x) => x.value)) === "manual");
 await jefe.fill(".ventana input[name=nombre]", "Manual de operación");
 await jefe.setInputFiles(".ventana input[type=file]", { name: "manual.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 prueba") });
@@ -123,7 +133,7 @@ const tec = await como("tecnico", true);
 await tec.goto(APP + "e/LIM-APL-001"); await tec.waitForSelector(".placa");
 prueba("técnico → ficha con órdenes del equipo (prestado a su empresa)", /vista=tecnico/.test(tec.url()) && (await tec.textContent("button[role=tab][aria-selected=true]")).includes("Órdenes"), tec.url());
 prueba("el técnico ve los documentos", !!(await tec.$("button[role=tab]:has-text('Documentos')")));
-prueba("el técnico no ve «Editar ficha»", !(await tec.$("text=Editar ficha")));
+prueba("el técnico no ve «Editar ficha»", !(await tec.$("text=Editar ficha")) && !(await tec.$("main button:has-text('Más acciones')")));
 await foto(tec, "14-tecnico-ficha");
 const tec2 = await como("tecnico2", true);
 await tec2.goto(APP + "e/INY-COM-001"); await tec2.waitForSelector("h1");
@@ -189,7 +199,9 @@ prueba("pide el repuesto y la orden queda esperando", await aviso(tec, /esperand
 
 await dir.goto(APP + "compras"); await dir.waitForSelector("text=PC-0001");
 prueba("dirección ve las compras pero no las aprueba", !(await dir.$("td button:has-text('Aprobar')")));
-await jefe.goto(APP); await jefe.waitForSelector("nav a[href='/compras'] .insignia");
+await jefe.goto(APP); await jefe.waitForSelector(".seccion-menu:not(.abierta):has(a[href='/compras']) .plegar .insignia");
+prueba("con la sección plegada, el aviso se ve en el título de la sección", true);
+await enMenu(jefe, "/compras", " .insignia");
 prueba("el jefe ve en el menú la compra por aprobar", (await jefe.textContent("nav a[href='/compras'] .insignia")) === "1");
 await jefe.click("nav a[href='/compras']"); await jefe.waitForSelector("text=PC-0001");
 await jefe.click("td button:has-text('Aprobar')"); await jefe.click(".ventana button[type=submit]");
@@ -283,14 +295,13 @@ prueba("el operario no entra a las órdenes", !/\/ordenes/.test(op.url()), op.ur
 console.log("Movimientos de equipos");
 const ubic = (c) => sql(`select e.sigla || '|' || coalesce(q.ubicacion, '') from equipos q join empresas e on e.id = q.empresa_ubicacion_id where q.codigo = '${c}'`);
 const menuMov = async (p, id, opcion) => {
-  await p.goto(APP + "equipos/" + id); await p.click(".encabezado button:has-text('Préstamo, reparación externa')");
-  await p.click(`.ventana button.item:has-text('${opcion}')`); await p.waitForSelector(".ventana form");
+  await p.goto(APP + "equipos/" + id); await elegir(p, opcion); await p.waitForSelector(".ventana form");
 };
 await menuMov(jefe, idApl, "Préstamo");
 await jefe.selectOption(".ventana select[name=destino]", emp.PIN); await jefe.fill(".ventana input[name=ubicacion]", "Sector envasado");
 await jefe.fill(".ventana input[name=motivo]", "Pico de producción en PIN"); await jefe.click(".ventana button[type=submit]");
 prueba("el préstamo que decide el jefe queda aprobado al pedirlo", await aviso(jefe, /Préstamo aprobado/));
-await jefe.goto(APP); await jefe.waitForSelector("nav a[href='/movimientos'] .insignia");
+await jefe.goto(APP); await enMenu(jefe, "/movimientos", " .insignia");
 prueba("el jefe ve en el menú el préstamo por despachar", (await jefe.textContent("nav a[href='/movimientos'] .insignia")) === "1");
 await dir.goto(APP + "movimientos"); await dir.waitForSelector("td:has-text('LIM-APL-001')");
 prueba("dirección ve los movimientos pero no aprueba ni registra nada", !(await dir.$("td button")));
@@ -317,10 +328,10 @@ prueba("vuelve de la reparación: operativo, con costo y garantía", await aviso
   && sql("select presupuesto::int || '|' || garantia_hasta from movimientos_equipo where tipo = 'reparacion_externa'") === "231500|2027-05-14");
 
 const idIny = sql("select id from equipos where codigo = 'INY-INY-001'");
-await jefe.goto(APP + "equipos/" + idIny); await jefe.click(".encabezado button:has-text('Reubicar')"); await jefe.waitForSelector(".ventana form"); await jefe.fill(".ventana input[name=ubicacion]", "Nave 2, línea 3"); await jefe.click(".ventana button[type=submit]");
+await jefe.goto(APP + "equipos/" + idIny); await elegir(jefe, "Reubicar"); await jefe.waitForSelector(".ventana form"); await jefe.fill(".ventana input[name=ubicacion]", "Nave 2, línea 3"); await jefe.click(".ventana button[type=submit]");
 prueba("el jefe reubica dentro de la empresa", await aviso(jefe, /Equipo reubicado/) && ubic("INY-INY-001") === "INY|Nave 2, línea 3");
 
-await jefe.goto(APP + "equipos/" + idApl); await jefe.click(".encabezado button:has-text('Dar de baja')"); await jefe.waitForSelector(".ventana form");
+await jefe.goto(APP + "equipos/" + idApl); await elegir(jefe, "Dar de baja"); await jefe.waitForSelector(".ventana form");
 await jefe.selectOption(".ventana select[name=destino]", "venta");
 await jefe.fill(".ventana textarea[name=motivo]", "Bateria agotada y motor de traccion quemado: repararlo cuesta mas que uno nuevo. Se reemplaza por un apilador nuevo.");
 await jefe.fill(".ventana input[name=receptor]", "Autoelevadores Oeste"); await jefe.fill(".ventana input[name=valor]", "850.000");
@@ -332,7 +343,7 @@ const enBaja = ["LIM-APL-001", "Bateria agotada", "motor de traccion", "Autoelev
 prueba("se descarga solo el informe de baja con el motivo y el historial del equipo", infBaja.suggestedFilename() === "informe-baja-LIM-APL-001.pdf" && bajaPdf.startsWith("%PDF")
   && enBaja.every((t) => bajaPdf.includes(t)), enBaja.filter((t) => !bajaPdf.includes(t)));
 await jefe.goto(APP + "equipos/" + idApl); await jefe.waitForSelector(".placa .pastilla:has-text('De baja')", { timeout: 8000 }).catch(() => {});
-prueba("el equipo dado de baja conserva su historial y ya no ofrece movimientos", /De baja/.test(await jefe.textContent(".placa")) && !(await jefe.$(".encabezado button:has-text('Dar de baja')")) && !(await jefe.$(".encabezado button:has-text('Préstamo')")));
+prueba("el equipo dado de baja conserva su historial y ya no ofrece movimientos", /De baja/.test(await jefe.textContent(".placa")) && !/Dar de baja|Préstamo|Reubicar/.test(await enAcciones(jefe)));
 await jefe.click("button[role=tab]:has-text('Movimientos')");
 prueba("la ficha lista sus movimientos (préstamo y baja)", (await jefe.$$("table tbody tr")).length === 2);
 prueba("la ficha muestra la baja con su motivo", /Dado de baja el/.test(await jefe.textContent("main")) && /motor de traccion quemado/.test(await jefe.textContent("main")));
@@ -344,13 +355,13 @@ await foto(jefe, "31-ficha-baja");
 await op.goto(APP + "e/LIM-APL-001"); await op.waitForSelector(".op h1");
 prueba("el operario no puede reportar un equipo dado de baja", /dado de baja/.test(await op.textContent(".op")));
 
-await enc.goto(APP + "equipos/" + idIny); await enc.click(".encabezado button:has-text('Movimientos')"); await enc.waitForSelector(".ventana");
-const opsEnc = await enc.textContent(".ventana");
+await enc.goto(APP + "equipos/" + idIny); await enc.waitForSelector("main button:has-text('Más acciones')");
+const opsEnc = await enAcciones(enc);
 prueba("el encargado solo marca detenido u operativo (no presta, no manda a reparar, no da de baja)", /Marcar detenido/.test(opsEnc) && !/Préstamo|Reparación externa|Dar de baja|Reubicar/.test(opsEnc), opsEnc);
-await enc.click(".ventana button.item:has-text('Marcar detenido')"); await enc.fill(".ventana input[name=motivo]", "Guarda de seguridad rota"); await enc.click(".ventana button[type=submit]");
+await elegir(enc, "Marcar detenido"); await enc.fill(".ventana input[name=motivo]", "Guarda de seguridad rota"); await enc.click(".ventana button[type=submit]");
 prueba("el encargado detiene el equipo", await aviso(enc, /Equipo detenido/) && estadoEq("INY-INY-001") === "detenido");
 await tec.goto(APP + "equipos/" + idIny); await tec.waitForSelector(".placa");
-prueba("el técnico no tiene el botón de movimientos", !(await tec.$(".encabezado button:has-text('Movimientos')")));
+prueba("el técnico no tiene acciones de movimientos", !(await tec.$(".encabezado button:has-text('Más acciones')")));
 
 console.log("Sin señal");
 const barra = (p) => p.textContent(".conexion");
@@ -424,7 +435,7 @@ await jefe.selectOption("select[aria-label='Qué']", "ingresos"); await jefe.wai
 prueba("los ingresos siguen guardados y se ven si se piden", /Ingresó/.test(await jefe.textContent("main")));
 await foto(jefe, "35-registro");
 sql(`insert into fichas (orden_id, contratista_id, trabajo, horas, remito) select o.id, p.id, 'Medición de aislación del motor principal', 2, 'R-0003-0000777' from ordenes o, proveedores p where o.numero = 2 and p.nombre = 'Bobinados Sur' limit 1`);
-await jefe.goto(APP); await jefe.reload(); await jefe.waitForSelector("nav a[href='/externos']"); await jefe.click("nav a[href='/externos']");
+await jefe.goto(APP); await jefe.reload(); await (await enMenu(jefe, "/externos")).click();
 await jefe.waitForSelector("td:has-text('Medición de aislación')", { timeout: 10000 }).catch(() => {});
 const extTxt = await jefe.textContent("main table");
 prueba("intervenciones externas: lista la reparación externa y el trabajo del contratista", /Bobinados Sur/.test(extTxt) && /Rebobinado del motor/.test(extTxt) && /Medición de aislación/.test(extTxt) && /Volvió/.test(extTxt), extTxt.slice(0, 300));
@@ -467,7 +478,7 @@ await olv.click("#o-listo button"); await olv.fill("#l-u", "olvido"); await olv.
 prueba("y la persona ingresa con la contraseña nueva", await olv.waitForSelector("main h1, .op h1").then(() => true, () => false));
 await olv.context().close();
 const olvPc = await como("olvido");
-await olvPc.click("button:visible:has-text('Mi cuenta')"); await olvPc.waitForSelector("#c-mail");
+await elegir(olvPc, "Mi cuenta", ".quien button"); await olvPc.waitForSelector("#c-mail");
 await olvPc.fill("#c-mail", "Sara.Olvido@Ejemplo.com"); await olvPc.click(".ventana button[type=submit]"); await aviso(olvPc, /Preferencias guardadas/);
 prueba("cada uno carga su mail en «Mi cuenta»", sql("select m.email from mails_usuarios m join usuarios u on u.id = m.usuario_id where u.usuario = 'olvido'") === "sara.olvido@ejemplo.com");
 await jefe.goto(APP + "usuarios"); await jefe.waitForSelector("tr:has-text('Sara Olvido')");
@@ -603,7 +614,7 @@ if (subOk) {
   await foto(jefe, "51-avisos-activos");
   await jefe.click(".encabezado ~ * , body", { position: { x: 5, y: 5 } }).catch(() => {});
   await jefe.keyboard.press("Escape");
-  await jefe.click("button:has-text('Salir')"); await jefe.waitForSelector("#l-u");
+  await elegir(jefe, "Cerrar sesión", ".quien button"); await jefe.waitForSelector("#l-u");
   prueba("al salir de la cuenta, el celular deja de recibir sus avisos", sql(`select count(*) from push_suscripciones where usuario_id = '${jefeId}'`) === "0");
 }
 
@@ -620,11 +631,13 @@ prueba("y entra con el usuario nuevo y la misma contraseña", !!(await yo2.waitF
 
 console.log("Fusión con W-Main: navegación, preventivos, consultas y etiquetas viejas");
 const cel = await como(null, true); await cel.goto(APP); await cel.fill("#l-u", "agustin"); await cel.fill("#l-p", "clave-jefe"); await cel.click("form button[type=submit]"); await cel.waitForSelector("main h1");
-prueba("celular: barra de abajo con Inicio, Órdenes, Escanear, Falla y Menú", (await cel.textContent(".nav-abajo")).replace(/\s+/g, "").startsWith("InicioÓrdenesEscanearFallaMenú") && !(await cel.isVisible(".menu")));
+prueba("celular: barra de abajo con Inicio, Órdenes, Escanear, Fallas y Menú", (await cel.textContent(".nav-abajo")).replace(/\s+/g, "").startsWith("InicioÓrdenesEscanearFallasMenú") && !(await cel.isVisible(".menu")));
 await cel.click(".nav-abajo button:has-text('Menú')"); await cel.waitForSelector(".cajon");
 const cajonTxt = await cel.textContent(".cajon");
-prueba("el Menú se abre por secciones, como W-Main", ["Día a día", "Equipos", "Consultas e informes", "Ajustes", "Usuarios y permisos", "Configuración", "Buscar fallas anteriores", "Historial de modificaciones", "¿Dónde está cada cosa?", "Gerente de mantenimiento"].every((t) => cajonTxt.includes(t)), cajonTxt.slice(0, 300));
+prueba("el Menú se abre por secciones, como W-Main", ["Día a día", "Equipos", "Stock y compras", "Historial", "Informes", "Ajustes", "Mi cuenta", "Cerrar sesión", "Usuarios y permisos", "Configuración", "Buscar fallas anteriores", "Historial de modificaciones", "¿Dónde está cada cosa?", "Gerente de mantenimiento"].every((t) => cajonTxt.includes(t)), cajonTxt.slice(0, 300));
 await foto(cel, "60-menu-celular");
+prueba("las secciones vienen plegadas y se abren al tocarlas", !(await cel.isVisible(".cajon a[href='/usuarios']"))
+  && await cel.click(".cajon .plegar:has-text('Ajustes')").then(() => cel.isVisible(".cajon a[href='/usuarios']")));
 await cel.click(".cajon a:has-text('Preventivos')"); await cel.waitForSelector("h1:has-text('Preventivos')");
 prueba("tocar una opción cierra el menú y abre la pantalla", await cel.waitForSelector(".cajon", { state: "detached", timeout: 5000 }).then(() => true, () => false));
 await cel.click(".nav-abajo a:has-text('Escanear')"); await cel.waitForSelector("h1:has-text('Escanear QR / NFC')");
@@ -876,10 +889,10 @@ await firmar(yo2, "Responsable equivocado");
 await yo2.click("button:has-text('Terminar la orden')"); await yo2.waitForURL(new RegExp(`/ordenes/${otMal}$`));
 prueba("(preparación: la orden quedó cerrada con firma)", sql(`select estado from ordenes where id = '${otMal}'`) === "verificada");
 prueba("y la orden queda con el tipo corregido", sql(`select tipo from ordenes where id = '${otMal}'`) === "mejora");
-await yo2.click("button:has-text('Reabrir')"); await yo2.fill(".ventana input[name=motivo]", "Se firmó la orden equivocada"); await yo2.click(".ventana button[type=submit]");
+await elegir(yo2, "Reabrir"); await yo2.fill(".ventana input[name=motivo]", "Se firmó la orden equivocada"); await yo2.click(".ventana button[type=submit]");
 prueba("el jefe reabre una orden mal cerrada, con el motivo", await aviso(yo2, /Orden reabierta/) && sql(`select estado from ordenes where id = '${otMal}'`) === "en_curso"
   && sql(`select count(*) from fichas where orden_id = '${otMal}' and es_cierre`) === "0" && /Cierre anulado el .*Se firmó la orden equivocada/.test(await yo2.textContent("main")));
-await yo2.click(".botones button:has-text('Eliminar')"); await yo2.waitForSelector(".ventana input[name=numero]");
+await elegir(yo2, "Eliminar"); await yo2.waitForSelector(".ventana input[name=numero]");
 prueba("eliminar explica qué se borra y que no se puede deshacer", /No se puede deshacer/.test(await yo2.textContent(".ventana")) && /2 fichas/.test(await yo2.textContent(".ventana")), await yo2.textContent(".ventana"));
 await yo2.fill(".ventana input[name=numero]", "OT-9999"); await yo2.click(".ventana button[type=submit]");
 prueba("con otro número no la elimina", await aviso(yo2, /Escribí el número de la orden/) && sql(`select count(*) from ordenes where id = '${otMal}'`) === "1");
@@ -888,7 +901,7 @@ await yo2.waitForURL(/\/ordenes$/, { timeout: 15000 }).catch(() => {});
 prueba("con el número correcto la elimina con sus fichas y vuelve a la lista", sql(`select count(*) from ordenes where id = '${otMal}'`) === "0"
   && sql(`select count(*) from fichas where orden_id = '${otMal}'`) === "0" && /\/ordenes$/.test(yo2.url()), yo2.url());
 await tec.goto(APP + "ordenes/" + idOt); await tec.waitForSelector("h1");
-prueba("el técnico no ve «Eliminar» ni «Reabrir»", !(await tec.$(".botones button:has-text('Eliminar')")) && !(await tec.$(".botones button:has-text('Reabrir')")));
+prueba("el técnico no ve «Eliminar» ni «Reabrir»", !(await tec.$("main button:has-text('Más acciones')")));
 
 console.log("Borrar intervenciones del historial (autoriza el jefe)");
 await tec.goto(APP + "intervenciones"); await tec.waitForSelector("tr:has-text('Limpieza del intercambiador')");
@@ -904,6 +917,22 @@ await yo2.waitForSelector("tr:has-text('Cambio de sellos y prueba en vacío') bu
 prueba("el jefe tiene «Borrar» directo en cada intervención", true);
 await dir.goto(APP + "intervenciones"); await dir.waitForSelector("h1:has-text('Historial de intervenciones')");
 prueba("dirección no ve botones para borrar", !(await dir.$("main table button:has-text('Borrar'), main table button:has-text('Pedir borrar')")));
+
+console.log("Navegación: buscador, «Nuevo», secciones y tablas en el celular");
+await yo2.goto(APP); await yo2.waitForSelector("main h1"); await yo2.keyboard.press("Control+k"); await yo2.waitForSelector(".buscador input");
+await yo2.fill(".buscador input", "iny-iny-001"); await yo2.waitForSelector(".buscador [role=option]:has-text('INY-INY-001')");
+await yo2.keyboard.press("Enter");
+prueba("Ctrl+K busca un equipo y Enter abre su ficha", await yo2.waitForURL(new RegExp("/equipos/" + idIny), { timeout: 8000 }).then(() => true, () => false), yo2.url());
+prueba("en la ficha, el menú marca «Equipos» y abre su sección", !!(await yo2.waitForSelector("nav.menu .abierta a.activo[href='/equipos']", { timeout: 5000 }).catch(() => null)));
+await yo2.click(".abrir-buscador"); await yo2.fill(".buscador input", "auditoria");
+prueba("encuentra pantallas por otras palabras y sin acentos", !!(await yo2.waitForSelector(".buscador [role=option]:has-text('Historial de modificaciones')", { timeout: 5000 }).catch(() => null)));
+await yo2.keyboard.press("Escape"); await yo2.waitForSelector(".buscador", { state: "detached" });
+await elegir(yo2, "Orden de trabajo", ".barra .nuevo"); prueba("«Nuevo → Orden de trabajo» abre el alta", await yo2.waitForSelector("h1:has-text('Nueva orden de trabajo')", { timeout: 5000 }).then(() => true, () => false));
+await yo2.goto(APP); await yo2.click("nav.menu .plegar:has-text('Informes')"); await yo2.reload();
+prueba("el menú recuerda las secciones que cada uno dejó abiertas", !!(await yo2.waitForSelector("nav.menu a[href='/informe']", { timeout: 8000 }).catch(() => null)));
+await cel.goto(APP + "equipos"); await cel.waitForSelector("td[data-col='Código']");
+prueba("en el celular la tabla se ve como fichas, sin cortarse", await cel.evaluate(() => { const t = document.querySelector(".tabla"); return t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; }));
+await cel.goto(APP); await cel.waitForSelector(".op h1, main h1"); prueba("el técnico no ve «Nuevo → Orden de trabajo»", await tec.goto(APP).then(() => tec.click(".barra .nuevo")).then(async () => !/Orden de trabajo/.test(await tec.textContent("[role=menu]"))));
 
 console.log(`\n${ok} correctas, ${mal} con problemas, ${errores.length} errores de página`);
 await b.close();

@@ -146,7 +146,7 @@ export function Apariencia() {
   })();
   return (
     <>
-      <div className="encabezado"><div><h1>Apariencia</h1><p>Los cambios se ven en la vista previa antes de guardarlos. Al guardar, todos los usuarios conectados los ven al instante. Versión en uso: {tema.version || "de fábrica"}.</p></div><span className="sp" />
+      <div className="encabezado"><div><h1>Configuración</h1><p>Los cambios se ven en la vista previa antes de guardarlos. Al guardar, todos los usuarios conectados los ven al instante. Versión en uso: {tema.version || "de fábrica"}.</p></div><span className="sp" />
         <div className="botones">
           <button className="boton" onClick={() => abrir(<Versiones alVolver={() => setB(tema.tokens)} />)}>Versiones</button>
           <button className="boton" onClick={() => descargar("tema-actual.json", JSON.stringify(b, null, 2), "application/json")}>Exportar</button>
