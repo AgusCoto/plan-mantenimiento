@@ -52,6 +52,7 @@ Tecnología: React + Vite + TypeScript · Supabase (Postgres, Auth, Storage, Edg
 - Cada usuario accede a **una o varias empresas**; ve solo los equipos cuya empresa dueña o empresa donde está sea una de las suyas.
 - Los **manuales y documentos** los ve solo mantenimiento.
 - **Borrar intervenciones** (Historial de intervenciones): el jefe las borra directo, con el motivo; el encargado y los técnicos piden el borrado y el jefe lo autoriza o lo rechaza (le llega el aviso). Se borran con sus fotos y firma; si era la ficha de cierre, la orden vuelve a «en curso». Queda el registro de cada pedido con un resumen de lo borrado.
+- **Tipo de mantenimiento** (correctiva, preventiva, predictiva, calibración o mejora): se elige a la vista al crear la orden y el jefe o el encargado lo confirman o lo corrigen en la ficha de cierre.
 - **Orden mal cerrada**: el jefe la puede **reabrir** (con el motivo; la ficha de cierre pasa a ficha común, sin firma) o **eliminar** (escribiendo su número para confirmar). Al eliminarla se borran sus fichas, fotos, firma y costos, los repuestos que usó vuelven al stock y, si venía de un reporte, el reporte vuelve a la bandeja.
 - **Toda orden** se cierra con la firma del responsable del área en el celular del técnico (no necesita cuenta). El nombre del cargo se cambia en Apariencia → palabras de la app.
 - Todos los permisos los controla la base (RLS). La app solo muestra lo que la base deja.

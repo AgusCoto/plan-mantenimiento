@@ -6,7 +6,8 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useDatos } from "../../datos/store";
 import { useSesion } from "../../datos/sesion";
 import { useTema } from "../../sistema/tema";
-import { insertar, llamar } from "../../datos/cola";
+import { actualizar, insertar, llamar } from "../../datos/cola";
+import { TIPO_OT } from "../../datos/tipos";
 import { Checklist, faltante, filasMediciones, fueraDeRango, hayGestion, numeroDe, type Respuesta } from "../../comun/pasos";
 import { BloqueoVista, tieneBloqueo } from "./Gestion";
 import { Captura, Medios, subir, subirAdjuntos, type Medio, type YaCargada } from "../../comun/archivos";
@@ -63,6 +64,7 @@ export function FichaTrabajo() {
   const e = d.equipo(o.equipo_id);
   const ot = `${tema.t("orden_abrev")}-${num4(o.numero)}`;
   const jefe = s.usuario!.perfil === "jefe";
+  const cambiaTipo = jefe || s.usuario!.perfil === "encargado";
   const g = hayGestion(d);
   const prev = d.preventivos.find((x) => x.id === o.preventivo_id);
   const pasos = g && cierre && !d.mediciones.some((m) => m.orden_id === o.id) ? prev?.pasos || [] : [];
@@ -102,6 +104,7 @@ export function FichaTrabajo() {
         if (!png) throw { msg: `Falta la firma del ${tema.t("supervisor").toLowerCase()}.` };
         firma_ruta = await subir("adjuntos", `${s.usuario!.id}/firma-${crypto.randomUUID()}.png`, png, "image/png");
       }
+      if (cierre && cambiaTipo && v("tipo_ot") && v("tipo_ot") !== o!.tipo) await actualizar("ordenes", o!.id, { tipo: v("tipo_ot") });
       for (const m of filasMediciones(pasos, resp, { equipo_id: o!.equipo_id, orden_id: o!.id, preventivo_id: o!.preventivo_id, origen: "preventivo" })) await insertar("mediciones", m);
       const fid = crypto.randomUUID();
       const fila = await insertar("fichas", { tecnico_id: v("contratista") ? null : s.usuario!.id,
@@ -169,6 +172,10 @@ export function FichaTrabajo() {
             : <div className="captura"><b>Fotos de después</b><p className="chico suave" style={{ margin: 0 }}>✓ Ya hay {fotosDespues.length} (arriba).</p>
               <button type="button" className="boton chico" style={{ alignSelf: "start" }} onClick={() => setMasDespues(true)}>Sumar otra foto de después</button></div>}
         </div>}
+        {cierre && (cambiaTipo
+          ? <Campo label="Tipo de mantenimiento que se hizo *" ayuda="Se eligió al crear la orden. Si al final fue otro (por ejemplo, una mejora), cambialo acá.">
+              <select name="tipo_ot" required defaultValue={o.tipo}>{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+          : <p className="chico" style={{ margin: 0 }}>Tipo de mantenimiento: <b>{TIPO_OT[o.tipo] || o.tipo}</b>. Si fue otro, avisale al jefe o al encargado para que lo cambie en la orden.</p>)}
         {cierre && <details className="opcionales-cierre">
           <summary>Datos opcionales del cierre{soloFirma ? " (observación, fotos, causa, horómetro)" : " (causa, horómetro)"}</summary>
           <div className="form">

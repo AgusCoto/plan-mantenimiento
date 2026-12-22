@@ -74,6 +74,7 @@ export function NuevaOrden() {
   const equipoId = r?.equipo_id || elegido;   // el reporte puede llegar después de abrir la pantalla
   const [parada, setParada] = useState(r?.parada ?? d.equipo(qs.get("equipo"))?.estado === "detenido");
   const [ocupado, setOcupado] = useState(false);
+  const [tipo, setTipo] = useState("correctiva");
   const [error, setError] = useState<string | null>(null);
   const e = d.equipo(equipoId);
   if (qs.get("reporte") && !r) return <><h1>Nueva {tema.t("orden_abrev")}</h1><p className="vacio">Buscando el reporte… Si no aparece, puede que ya no exista. <Link to="/reportes">Volver a los reportes</Link></p></>;
@@ -104,14 +105,14 @@ export function NuevaOrden() {
           <select required value={equipoId} disabled={!!r} onChange={(x) => setEquipoId(x.target.value)}>
             <option value="">Elegí…</option>{d.equipos.filter((x) => x.estado !== "baja").map((x) => <option key={x.id} value={x.id}>{x.codigo} · {x.nombre}</option>)}
           </select></Campo>
-        <Campo label="Falla que presentó *"><input type="text" name="titulo" required minLength={2} maxLength={200} defaultValue={r ? `${d.item("tipo_falla", r.tipo_falla)?.nombre || ""}${r.texto ? ": " + r.texto.slice(0, 120) : ""}` : ""} placeholder="Ej.: Pierde aceite por el retén del motor" /></Campo>
+        <Campo label="Tipo de mantenimiento *"><select name="tipo" required value={tipo} onChange={(x) => setTipo(x.target.value)}>{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
+        <Campo label={tipo === "correctiva" ? "Falla que presentó *" : "Qué hay que hacer *"}><input type="text" name="titulo" required minLength={2} maxLength={200} defaultValue={r ? `${d.item("tipo_falla", r.tipo_falla)?.nombre || ""}${r.texto ? ": " + r.texto.slice(0, 120) : ""}` : ""} placeholder="Ej.: Pierde aceite por el retén del motor" /></Campo>
         {!r && <label className="opciones"><input type="checkbox" checked={parada} onChange={(x) => setParada(x.target.checked)} /><span>La máquina está parada</span></label>}
         <details className="mas-datos">
-          <summary>Más datos (opcional): detalle, tipo, a quién se asigna, vencimiento…</summary>
+          <summary>Más datos (opcional): detalle, a quién se asigna, vencimiento…</summary>
           <div className="form">
             <Campo label="Detalle"><textarea name="descripcion" defaultValue={r?.texto || ""} /></Campo>
             <div className="fila">
-              <Campo label="Tipo"><select name="tipo" defaultValue="correctiva">{Object.entries(TIPO_OT).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></Campo>
               <Campo label="Vence"><input type="date" name="vence" /></Campo>
               <Campo label="Horas estimadas" ayuda="Para el backlog. Si lo dejás vacío, se estima con el historial"><input type="text" name="horas_estimadas" inputMode="decimal" pattern="[0-9]+([,.][0-9]+)?" title="Un número, por ejemplo 2,5" placeholder="Ej.: 3" /></Campo>
             </div>

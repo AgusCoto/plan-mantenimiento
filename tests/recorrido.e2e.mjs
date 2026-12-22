@@ -167,6 +167,10 @@ prueba("el encargado ve el reporte con la foto", /Pérdida de aceite/.test(await
 await foto(enc, "23-bandeja-reportes");
 await enc.click("article a:has-text('Crear')"); await enc.waitForSelector("input[name=titulo]");
 prueba("la orden nueva pide solo el equipo y la falla (lo demás, en «Más datos»)", !!(await enc.$("details.mas-datos:not([open]) select[name=asignado]")) && await enc.isVisible("input[name=titulo]"));
+prueba("el tipo de mantenimiento se elige a la vista", await enc.isVisible("select[name=tipo]") && (await enc.$$eval("select[name=tipo] option", (os) => os.map((x) => x.value))).join() === "correctiva,preventiva,predictiva,calibracion,mejora");
+await enc.selectOption("select[name=tipo]", "mejora");
+prueba("si no es correctiva, pregunta qué hay que hacer", /Qué hay que hacer/.test(await enc.textContent("form")));
+await enc.selectOption("select[name=tipo]", "correctiva");
 await enc.click("details.mas-datos summary");
 await enc.selectOption("select[name=asignado]", { label: "Diego Ríos · Técnico" });
 await enc.click("button[type=submit]:has-text('Crear')"); await enc.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
@@ -231,6 +235,7 @@ prueba("la ficha de cierre muestra las fichas cargadas", /Desarme del cilindro/.
 prueba("y suma las horas de trabajo y de máquina parada", /3,5 h\s*Horas de trabajo en total/.test(await tec.textContent(".totales-cierre")) && /4 h\s*Máquina parada/.test(await tec.textContent(".totales-cierre")), await tec.textContent(".totales-cierre"));
 prueba("el cierre no pide trabajo, horas ni fotos", !(await tec.$("textarea[name=trabajo][required]")) && !(await tec.$("input[name=horas]")) && !(await tec.$(".captura:has-text('Fotos de antes')")));
 prueba("causa y «¿se podía prevenir?» son opcionales (en un desplegable)", !(await tec.$("select[name=causa][required]")) && !(await tec.$("select[name=prevenible][required]")) && !!(await tec.$("details.opcionales-cierre select[name=causa]")));
+prueba("el técnico ve el tipo de mantenimiento, sin cambiarlo", !(await tec.$("select[name=tipo_ot]")) && /Tipo de mantenimiento: Correctiva/.test(await tec.textContent("form")));
 await tec.click("details.opcionales-cierre summary");
 await tec.selectOption("select[name=causa]", "desgaste");
 await tec.selectOption("select[name=prevenible]", "no");
@@ -865,9 +870,12 @@ await yo2.goto(APP + `ordenes/${otMal}/ficha`); await yo2.fill("textarea[name=tr
 if (await yo2.$("input[name=bloqueo]")) await yo2.check("input[name=bloqueo]");
 await yo2.click("button:has-text('Guardar ficha')"); await yo2.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
 await yo2.goto(APP + `ordenes/${otMal}/ficha?cierre=1`); await yo2.waitForSelector("canvas.firma");
+prueba("en el cierre, el jefe elige el tipo de mantenimiento que se hizo", (await yo2.inputValue("select[name=tipo_ot]")) === "correctiva");
+await yo2.selectOption("select[name=tipo_ot]", "mejora");
 await firmar(yo2, "Responsable equivocado");
 await yo2.click("button:has-text('Terminar la orden')"); await yo2.waitForURL(new RegExp(`/ordenes/${otMal}$`));
 prueba("(preparación: la orden quedó cerrada con firma)", sql(`select estado from ordenes where id = '${otMal}'`) === "verificada");
+prueba("y la orden queda con el tipo corregido", sql(`select tipo from ordenes where id = '${otMal}'`) === "mejora");
 await yo2.click("button:has-text('Reabrir')"); await yo2.fill(".ventana input[name=motivo]", "Se firmó la orden equivocada"); await yo2.click(".ventana button[type=submit]");
 prueba("el jefe reabre una orden mal cerrada, con el motivo", await aviso(yo2, /Orden reabierta/) && sql(`select estado from ordenes where id = '${otMal}'`) === "en_curso"
   && sql(`select count(*) from fichas where orden_id = '${otMal}' and es_cierre`) === "0" && /Cierre anulado el .*Se firmó la orden equivocada/.test(await yo2.textContent("main")));
