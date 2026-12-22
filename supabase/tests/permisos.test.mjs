@@ -429,6 +429,29 @@ r = await movS(tec, { tipo: "consumo", cantidad: 1, orden_id: otM.id }); prueba(
 await enc.rpc("orden_estado", { p_orden: otM.id, p_estado: "cerrada" });
 r = await movS(tec, { tipo: "consumo", cantidad: 1, orden_id: otM.id }); prueba("a una cerrada, no", !!r.error, r);
 
+console.log("Reabrir y eliminar órdenes mal cerradas");
+r = await enc.rpc("reabrir_orden", { p_orden: otM.id, p_motivo: "x" }); prueba("el encargado no reabre una orden cerrada", !!r.error, r);
+r = await jefe.rpc("reabrir_orden", { p_orden: otM.id, p_motivo: " " }); prueba("sin motivo no se reabre", !!r.error, r);
+r = await jefe.rpc("reabrir_orden", { p_orden: otM.id, p_motivo: "Se cerró antes de tiempo" });
+prueba("el jefe la reabre: vuelve a «en curso» y la ficha de cierre pasa a ficha común, sin firma",
+  !r.error && sql(`select estado from ordenes where id = '${otM.id}'`) === "en_curso"
+  && sql(`select count(*) filter (where es_cierre) || '|' || count(*) filter (where trabajo like '%Cierre anulado el %: Se cerró antes de tiempo]' and firma_ruta is null and supervisor_nombre is null) from fichas where orden_id = '${otM.id}'`) === "0|1"
+  && Array.isArray(r.data) && r.data.length === 1, r.error || JSON.stringify(r.data));
+r = await movS(tec, { tipo: "consumo", cantidad: 1, orden_id: otM.id }); prueba("reabierta, se le pueden volver a cargar repuestos", !r.error, r.error);
+const stockAntes = Number(sql(`select stock from repuestos where id = '${rod.id}'`));
+const usado = Number(sql(`select coalesce(sum(case tipo when 'consumo' then cantidad else -cantidad end), 0) from movimientos_stock where orden_id = '${otM.id}' and tipo in ('consumo','devolucion')`));
+const numM = Number(sql(`select numero from ordenes where id = '${otM.id}'`));
+r = await enc.rpc("eliminar_orden", { p_orden: otM.id, p_numero: numM }); prueba("el encargado no elimina órdenes", !!r.error, r);
+r = await jefe.rpc("eliminar_orden", { p_orden: otM.id, p_numero: numM + 1 }); prueba("con otro número no se elimina", !!r.error && /no coincide/.test(r.error.message), r);
+r = await jefe.from("ordenes").delete().eq("id", otM.id).select(); prueba("borrarla directo sigue sin poderse", no(r) && sql(`select count(*) from ordenes where id = '${otM.id}'`) === "1", r);
+r = await jefe.rpc("eliminar_orden", { p_orden: otM.id, p_numero: numM });
+prueba("el jefe elimina la orden con sus fichas, costos y mediciones", !r.error && sql(`select count(*) from ordenes where id = '${otM.id}'`) === "0"
+  && sql(`select count(*) from fichas where orden_id = '${otM.id}'`) === "0" && sql(`select count(*) from costos_orden where orden_id = '${otM.id}'`) === "0"
+  && sql(`select count(*) from mediciones where orden_id = '${otM.id}'`) === "0", r.error);
+prueba("los repuestos que usó vuelven al stock", usado > 0 && Number(sql(`select stock from repuestos where id = '${rod.id}'`)) === stockAntes + usado, `${stockAntes} + ${usado}`);
+prueba("y sus movimientos quedan en el historial, con la nota", sql(`select count(*) from movimientos_stock where repuesto_id = '${rod.id}' and orden_id is null and nota like '%OT-${String(numM).padStart(4, "0")} (eliminada)%'`) !== "0"
+  && sql(`select count(*) from movimientos_stock where repuesto_id = '${rod.id}' and tipo = 'ajuste' and nota like '%al stock: se eliminó la OT-${String(numM).padStart(4, "0")}'`) === "1");
+
 console.log("Plantillas por tipo de equipo");
 r = await jefe.from("plantillas_preventivo").insert({ tipo_equipo: "COM", titulo: "Purgar condensado", frecuencia: 1, unidad: "semanas", pasos }).select().single();
 const pl = r.data; prueba("el jefe crea una plantilla para los compresores", !!pl?.id, r.error);

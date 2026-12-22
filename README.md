@@ -51,6 +51,7 @@ Tecnología: React + Vite + TypeScript · Supabase (Postgres, Auth, Storage, Edg
 
 - Cada usuario accede a **una o varias empresas**; ve solo los equipos cuya empresa dueña o empresa donde está sea una de las suyas.
 - Los **manuales y documentos** los ve solo mantenimiento.
+- **Orden mal cerrada**: el jefe la puede **reabrir** (con el motivo; la ficha de cierre pasa a ficha común, sin firma) o **eliminar** (escribiendo su número para confirmar). Al eliminarla se borran sus fichas, fotos, firma y costos, los repuestos que usó vuelven al stock y, si venía de un reporte, el reporte vuelve a la bandeja.
 - **Toda orden** se cierra con la firma del responsable del área en el celular del técnico (no necesita cuenta). El nombre del cargo se cambia en Apariencia → palabras de la app.
 - Todos los permisos los controla la base (RLS). La app solo muestra lo que la base deja.
 

@@ -857,6 +857,31 @@ for (const ruta of ["stock", "programacion", "analisis", "vencimientos", "preven
   prueba(`en el celular, ${ruta} entra sin correrse de costado`, await cel.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
 }
 
+console.log("Orden mal cerrada: reabrir y eliminar");
+await yo2.goto(APP + "ordenes/nueva?equipo=" + idIny); await yo2.fill("input[name=titulo]", "Orden cargada por error");
+await yo2.click("button[type=submit]:has-text('Crear')"); await yo2.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
+const otMal = yo2.url().split("/").pop(), numMal = sql(`select numero from ordenes where id = '${otMal}'`), otMalTxt = "OT-" + numMal.padStart(4, "0");
+await yo2.goto(APP + `ordenes/${otMal}/ficha`); await yo2.fill("textarea[name=trabajo]", "Revisión equivocada"); await yo2.fill("input[name=horas]", "1");
+if (await yo2.$("input[name=bloqueo]")) await yo2.check("input[name=bloqueo]");
+await yo2.click("button:has-text('Guardar ficha')"); await yo2.waitForURL(/\/ordenes\/[0-9a-f-]{36}$/);
+await yo2.goto(APP + `ordenes/${otMal}/ficha?cierre=1`); await yo2.waitForSelector("canvas.firma");
+await firmar(yo2, "Responsable equivocado");
+await yo2.click("button:has-text('Terminar la orden')"); await yo2.waitForURL(new RegExp(`/ordenes/${otMal}$`));
+prueba("(preparación: la orden quedó cerrada con firma)", sql(`select estado from ordenes where id = '${otMal}'`) === "verificada");
+await yo2.click("button:has-text('Reabrir')"); await yo2.fill(".ventana input[name=motivo]", "Se firmó la orden equivocada"); await yo2.click(".ventana button[type=submit]");
+prueba("el jefe reabre una orden mal cerrada, con el motivo", await aviso(yo2, /Orden reabierta/) && sql(`select estado from ordenes where id = '${otMal}'`) === "en_curso"
+  && sql(`select count(*) from fichas where orden_id = '${otMal}' and es_cierre`) === "0" && /Cierre anulado el .*Se firmó la orden equivocada/.test(await yo2.textContent("main")));
+await yo2.click(".botones button:has-text('Eliminar')"); await yo2.waitForSelector(".ventana input[name=numero]");
+prueba("eliminar explica qué se borra y que no se puede deshacer", /No se puede deshacer/.test(await yo2.textContent(".ventana")) && /2 fichas/.test(await yo2.textContent(".ventana")), await yo2.textContent(".ventana"));
+await yo2.fill(".ventana input[name=numero]", "OT-9999"); await yo2.click(".ventana button[type=submit]");
+prueba("con otro número no la elimina", await aviso(yo2, /Escribí el número de la orden/) && sql(`select count(*) from ordenes where id = '${otMal}'`) === "1");
+await yo2.fill(".ventana input[name=numero]", otMalTxt); await yo2.click(".ventana button[type=submit]");
+await yo2.waitForURL(/\/ordenes$/, { timeout: 15000 }).catch(() => {});
+prueba("con el número correcto la elimina con sus fichas y vuelve a la lista", sql(`select count(*) from ordenes where id = '${otMal}'`) === "0"
+  && sql(`select count(*) from fichas where orden_id = '${otMal}'`) === "0" && /\/ordenes$/.test(yo2.url()), yo2.url());
+await tec.goto(APP + "ordenes/" + idOt); await tec.waitForSelector("h1");
+prueba("el técnico no ve «Eliminar» ni «Reabrir»", !(await tec.$(".botones button:has-text('Eliminar')")) && !(await tec.$(".botones button:has-text('Reabrir')")));
+
 console.log(`\n${ok} correctas, ${mal} con problemas, ${errores.length} errores de página`);
 await b.close();
 process.exit(mal || errores.length ? 1 : 0);

@@ -1,5 +1,5 @@
 // Detalle de una orden: datos, acciones según el perfil y el estado, fichas, costos y pedidos de compra.
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDatos } from "../../datos/store";
 import { useSesion } from "../../datos/sesion";
 import { useTema } from "../../sistema/tema";
@@ -16,6 +16,7 @@ import { ProveedorCampo, proveedorDe } from "../../comun/proveedor";
 import { EstadoPedido } from "../compras/Compras";
 import { BloqueoVista, ChecklistOrden, RepuestosOrden, tieneBloqueo } from "./Gestion";
 import { hayGestion } from "../../comun/pasos";
+import { sb, falla, mensajeError } from "../../datos/supabase";
 import { TIPO_OT } from "../../datos/tipos";
 import type { Ficha, Orden as TOrden } from "../../datos/tipos";
 
@@ -95,6 +96,53 @@ function Anular({ o }: { o: TOrden }) {
     </Ventana>
   );
 }
+/** Borra del almacenamiento las fotos y firmas que devolvió la base (si alguna no se puede, queda huérfana: no molesta). */
+async function borrarArchivos(rutas: string[] | null) {
+  if (rutas?.length) await sb().storage.from("adjuntos").remove(rutas).catch(() => {});
+}
+function Reabrir({ o, ot }: { o: TOrden; ot: string }) {
+  const d = useDatos(), tema = useTema();
+  return (
+    <Ventana titulo={"Reabrir la " + ot} ok="Reabrir" onSubmit={async (v) => {
+      const { data, error } = await sb().rpc("reabrir_orden", { p_orden: o.id, p_motivo: v.motivo });
+      if (error) throw falla(mensajeError(error));
+      await borrarArchivos(data as string[]);
+      await d.recargar("ordenes", "fichas", "equipos"); avisar("Orden reabierta");
+    }}>
+      <p>La orden vuelve a «en curso». La {tema.t("ficha_cierre").toLowerCase()} pasa a ser una ficha común (se conserva lo que se escribió, pero sin la firma) y queda anotado el motivo.
+        Después se corrige lo que haga falta y se vuelve a cerrar con la firma del {tema.t("supervisor").toLowerCase()}.</p>
+      <Campo label="¿Por qué se reabre? *"><input type="text" name="motivo" required placeholder="Ej.: se cerró sin cargar el repuesto" /></Campo>
+    </Ventana>
+  );
+}
+function Eliminar({ o, ot, alEliminar }: { o: TOrden; ot: string; alEliminar: () => void }) {
+  const d = useDatos();
+  const fichas = d.fichas.filter((f) => f.orden_id === o.id);
+  const fotos = d.adjuntos.filter((a) => a.tabla === "fichas" && fichas.some((f) => f.id === a.registro_id)).length;
+  const costos = d.costos_orden.filter((c) => c.orden_id === o.id).length;
+  const conStock = d.movimientos_stock?.some((m) => m.orden_id === o.id && m.tipo === "consumo");
+  return (
+    <Ventana titulo={"Eliminar la " + ot} ok="Eliminar para siempre" peligro onSubmit={async (v) => {
+      const n = Number(String(v.numero || "").replace(/\D/g, ""));
+      if (n !== o.numero) throw falla(`Escribí el número de la orden (${ot}) para confirmar.`);
+      const { data, error } = await sb().rpc("eliminar_orden", { p_orden: o.id, p_numero: n });
+      if (error) throw falla(mensajeError(error));
+      await borrarArchivos(data as string[]);
+      alEliminar();
+      await d.recargar("ordenes", "fichas", "adjuntos", "costos_orden", "reportes_falla", "equipos", "repuestos", "movimientos_stock", "mediciones", "pedidos_compra", "avisos");
+      avisar(`${ot} eliminada`);
+    }}>
+      <p>Se borra la orden con todo lo que tiene cargado: {fichas.length} {fichas.length === 1 ? "ficha" : "fichas"}{fotos ? `, ${fotos} ${fotos === 1 ? "foto" : "fotos"}` : ""}{costos ? `, ${costos} ${costos === 1 ? "línea" : "líneas"} de repuestos y costos` : ""}{fichas.some((f) => f.firma_ruta) ? " y la firma" : ""}. <b>No se puede deshacer.</b></p>
+      <ul className="chico">
+        {conStock && <li>Los repuestos que usó vuelven al stock (queda anotado en el historial del stock).</li>}
+        {o.reporte_id && <li>El reporte de falla del que salió vuelve a la bandeja de reportes.</li>}
+        <li>Si solo hay que corregir el cierre, conviene <b>reabrirla</b> en vez de eliminarla.</li>
+      </ul>
+      <Campo label={`Para confirmar, escribí el número de la orden (${ot}) *`}><input type="text" name="numero" required autoComplete="off" placeholder={ot} /></Campo>
+      <p className="chico suave">Queda registrado en el historial de modificaciones quién la eliminó.</p>
+    </Ventana>
+  );
+}
 function FirmaVista({ ruta }: { ruta: string }) {
   const u = useUrl("adjuntos", ruta);
   return u ? <img src={u} alt="Firma del supervisor" style={{ maxWidth: 220, background: "#fff", border: "var(--borde) solid var(--linea)", borderRadius: "var(--r-m)" }} /> : null;
@@ -116,7 +164,7 @@ function TarjetaFicha({ f }: { f: Ficha }) {
 
 export function Orden() {
   const { id } = useParams();
-  const d = useDatos(), s = useSesion(), tema = useTema();
+  const d = useDatos(), s = useSesion(), tema = useTema(), nav = useNavigate();
   const o = d.ordenes.find((x) => x.id === id);
   if (!o) return <><h1>{tema.t("orden")}</h1><p className="suave">No existe o no tenés acceso. <Link to="/ordenes">Volver</Link></p></>;
   const u = s.usuario!, p = u.perfil;
@@ -155,9 +203,10 @@ export function Orden() {
           bajarRemito({ ...o, estado: "cerrada", cerrada_en: new Date().toISOString() });
         })}>Cerrar la orden</button>}
         {(terminada || o.estado === "cerrada") && <button className="boton" onClick={() => bajarRemito(o)}><Ico n="descargar" />Remito interno (PDF)</button>}
-        {p === "jefe" && (terminada || o.estado === "cerrada") && <button className="boton" onClick={() => confirmar("Reabrir la orden", <>La orden vuelve a «en curso».</>, "Reabrir", () => llamar("orden_estado", { p_orden: o.id, p_estado: "en_curso" }).then(() => d.recargar("ordenes", "equipos")).then(() => avisar("Orden reabierta")))}>Reabrir</button>}
+        {p === "jefe" && (terminada || o.estado === "cerrada") && <button className="boton" onClick={() => abrir(<Reabrir o={o} ot={ot} />)}>Reabrir</button>}
         {gestiona && !["cerrada", "anulada"].includes(o.estado) && <button className="boton" onClick={() => abrir(<Editar o={o} />)}>Editar / asignar</button>}
         {p === "jefe" && !["cerrada", "anulada"].includes(o.estado) && <button className="boton peligro" onClick={() => abrir(<Anular o={o} />)}>Anular</button>}
+        {p === "jefe" && <button className="boton peligro" onClick={() => abrir(<Eliminar o={o} ot={ot} alEliminar={() => nav("/ordenes", { replace: true })} />)}>Eliminar</button>}
       </div>
       {p === "tecnico" && !responsable && activa && <p className="nota">Esta orden está asignada a {d.usuarioDe(o.asignado_a)?.nombre || "otra persona"}. Para trabajar en ella, pedile al encargado que te la asigne.</p>}
 
