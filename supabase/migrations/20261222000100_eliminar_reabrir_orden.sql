@@ -10,6 +10,8 @@ language plpgsql as $$
 begin
   -- borrar_datos_ejemplo(), que corre desde el SQL Editor (sin usuario de la app)
   if auth.uid() is null and current_setting('planta.borrar_ejemplo', true) = '1' then return old; end if;
+  -- eliminar_usuario(): solo el usuario que se está eliminando
+  if tg_table_name = 'usuarios' and current_setting('planta.borrar_usuario', true) = old.id::text then return old; end if;
   -- eliminar_orden(): la orden y lo que cuelga de ella
   if current_setting('planta.eliminar_orden', true) = '1' and tg_table_name in ('ordenes','mediciones','analisis_falla') then return old; end if;
   raise exception 'Los registros de % no se borran: se dan de baja o se desactivan.', tg_table_name using errcode = '42501';
