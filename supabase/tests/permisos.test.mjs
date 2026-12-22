@@ -530,5 +530,39 @@ r = await anon.rpc("pedir_nueva_clave", { p_usuario: "encargado@ejemplo.com" });
 r = await tec.rpc("poner_mail", { p_usuario: tec.uid, p_email: "" }); prueba("vaciarlo lo borra", !r.error && sql(`select count(*) from mails_usuarios where usuario_id = '${tec.uid}'`) === "0", r.error);
 sql(`update auth.users set encrypted_password = extensions.crypt('clave-tecnico', extensions.gen_salt('bf', 10)) where email = '${email("tecnico")}'`);
 
+console.log("Borrar intervenciones del historial (con autorización del jefe)");
+r = await enc.from("ordenes").insert({ equipo_id: comp2.id, titulo: "Orden para borrar fichas", tipo: "correctiva", asignado_a: tec.uid }).select().single();
+const otB = r.data; prueba("(preparación: orden asignada al técnico)", !!otB?.id, r.error);
+const fichaB = async (t) => (await tec.from("fichas").insert({ orden_id: otB.id, trabajo: t, horas: 1 }).select().single()).data;
+const fb1 = await fichaB("Ficha cargada dos veces"), fb2 = await fichaB("Otra ficha cargada de más"), fb3 = await fichaB("Ficha que borra el jefe");
+r = await tec.from("fichas").delete().eq("id", fb1.id).select(); prueba("nadie borra una ficha directo", no(r) && sql(`select count(*) from fichas where id = '${fb1.id}'`) === "1", r);
+r = await dir.rpc("pedir_borrar_ficha", { p_ficha: fb1.id, p_motivo: "Duplicada" }); prueba("dirección no pide borrados", !!r.error, r);
+r = await tec.rpc("pedir_borrar_ficha", { p_ficha: fb1.id, p_motivo: "" }); prueba("sin motivo no se pide", !!r.error, r);
+r = await tec.rpc("pedir_borrar_ficha", { p_ficha: fb1.id, p_motivo: "Se cargó dos veces" });
+prueba("el técnico pide borrarla: la ficha sigue y el jefe recibe el aviso", !r.error && sql(`select count(*) from fichas where id = '${fb1.id}'`) === "1"
+  && sql(`select count(*) from avisos where usuario_id = '${jefe.uid}' and tipo = 'pedido_borrado'`) === "1", r.error);
+r = await tec.rpc("pedir_borrar_ficha", { p_ficha: fb1.id, p_motivo: "Otra vez" }); prueba("no se pide dos veces la misma", !!r.error, r);
+r = await enc.rpc("pedir_borrar_ficha", { p_ficha: fb2.id, p_motivo: "Cargada de más" }); prueba("el encargado también lo pide", !r.error, r.error);
+const pb1 = sql(`select id from pedidos_borrado where ficha_id = '${fb1.id}'`), pb2 = sql(`select id from pedidos_borrado where ficha_id = '${fb2.id}'`);
+r = await tec.from("pedidos_borrado").select("id"); prueba("el técnico ve solo sus pedidos", filas(r) === 1, r);
+r = await jefe.from("pedidos_borrado").select("id"); prueba("el jefe los ve todos", filas(r) === 2, r);
+r = await tec.rpc("resolver_borrado", { p_pedido: pb1, p_aprobar: true }); prueba("el técnico no autoriza", !!r.error && sql(`select count(*) from fichas where id = '${fb1.id}'`) === "1", r);
+r = await enc.rpc("resolver_borrado", { p_pedido: pb1, p_aprobar: true }); prueba("el encargado tampoco", !!r.error, r);
+r = await tec.from("pedidos_borrado").update({ estado: "aprobado" }).eq("id", pb1).select(); prueba("ni se aprueba cambiando el pedido", no(r), r);
+r = await jefe.rpc("resolver_borrado", { p_pedido: pb1, p_aprobar: true });
+prueba("el jefe autoriza: se borra la ficha y el técnico recibe el aviso", !r.error && sql(`select count(*) from fichas where id = '${fb1.id}'`) === "0"
+  && sql(`select estado from pedidos_borrado where id = '${pb1}'`) === "aprobado" && sql(`select count(*) from avisos where usuario_id = '${tec.uid}' and tipo = 'pedido_borrado'`) === "1", r.error);
+r = await jefe.rpc("resolver_borrado", { p_pedido: pb2, p_aprobar: false }); prueba("rechazar pide el motivo", !!r.error, r);
+r = await jefe.rpc("resolver_borrado", { p_pedido: pb2, p_aprobar: false, p_respuesta: "Es correcta" });
+prueba("el jefe rechaza: la ficha queda", !r.error && sql(`select count(*) from fichas where id = '${fb2.id}'`) === "1" && sql(`select estado from pedidos_borrado where id = '${pb2}'`) === "rechazado", r.error);
+r = await jefe.rpc("pedir_borrar_ficha", { p_ficha: fb3.id, p_motivo: "Error de carga" });
+prueba("el jefe borra directo (queda el registro con el resumen)", !r.error && sql(`select count(*) from fichas where id = '${fb3.id}'`) === "0"
+  && sql(`select estado || '|' || (resumen like '%Ficha que borra el jefe%') from pedidos_borrado where ficha_id = '${fb3.id}'`) === "aprobado|true", r.error);
+r = await tec.from("fichas").insert({ orden_id: otB.id, trabajo: "Cierre", horas: 1, es_cierre: true, supervisor_nombre: "Resp", firma_ruta: `${tec.uid}/firma-b.png` }).select().single();
+const fbC = r.data; prueba("(preparación: orden cerrada con firma)", sql(`select estado from ordenes where id = '${otB.id}'`) === "verificada", r.error);
+r = await jefe.rpc("pedir_borrar_ficha", { p_ficha: fbC.id, p_motivo: "Cierre equivocado" });
+prueba("borrar la ficha de cierre vuelve la orden a «en curso» y devuelve la firma para borrarla", !r.error && sql(`select estado from ordenes where id = '${otB.id}'`) === "en_curso"
+  && Array.isArray(r.data) && r.data.includes(`${tec.uid}/firma-b.png`), r.error || JSON.stringify(r.data));
+
 console.log(`\n${ok} correctas, ${mal} con problemas`);
 process.exit(mal ? 1 : 0);

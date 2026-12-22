@@ -99,6 +99,11 @@ export interface Aviso { id: number; usuario_id: string; tipo: string; titulo: s
 
 /** Pedido de contraseña nueva hecho desde la pantalla de ingreso («Olvidé mi contraseña»). */
 export interface PedidoClave { id: string; usuario_id: string; creado_en: string; atendido_en: string | null }
+/** Pedido para borrar una intervención (ficha) del historial: lo autoriza el jefe de mantenimiento. */
+export interface PedidoBorrado {
+  id: string; ficha_id: string | null; orden_id: string | null; resumen: string; motivo: string; pedido_por: string | null;
+  estado: "pendiente" | "aprobado" | "rechazado"; resuelto_por: string | null; resuelto_en: string | null; respuesta: string | null; creado_en: string;
+}
 export interface MailUsuario { usuario_id: string; email: string; actualizado_en: string }
 
 export interface Datos {
@@ -106,7 +111,7 @@ export interface Datos {
   proveedores: Proveedor[]; equipos: Equipo[]; equipo_alias: Alias[]; documentos: Documento[]; movimientos_equipo: Movimiento[]; reportes_falla: Reporte[];
   ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[]; facturacion: Facturacion[];
   mediciones: Medicion[]; repuestos: Repuesto[]; movimientos_stock: MovStock[]; analisis_falla: Analisis[]; plantillas_preventivo: Plantilla[]; vencimientos: Vencimiento[];
-  pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[];
+  pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[]; pedidos_borrado: PedidoBorrado[];
 }
 export type Tabla = keyof Datos;
 

@@ -882,6 +882,21 @@ prueba("con el número correcto la elimina con sus fichas y vuelve a la lista", 
 await tec.goto(APP + "ordenes/" + idOt); await tec.waitForSelector("h1");
 prueba("el técnico no ve «Eliminar» ni «Reabrir»", !(await tec.$(".botones button:has-text('Eliminar')")) && !(await tec.$(".botones button:has-text('Reabrir')")));
 
+console.log("Borrar intervenciones del historial (autoriza el jefe)");
+await tec.goto(APP + "intervenciones"); await tec.waitForSelector("tr:has-text('Limpieza del intercambiador')");
+await tec.click("tr:has-text('Limpieza del intercambiador') button:has-text('Pedir borrar')");
+await tec.fill(".ventana input[name=motivo]", "La cargué en la orden equivocada"); await tec.click(".ventana button[type=submit]");
+prueba("el técnico pide borrar una intervención", await aviso(tec, /Pedido enviado/) && !!(await tec.waitForSelector("tr:has-text('Limpieza del intercambiador') .pastilla:has-text('Borrado pedido')", { timeout: 8000 }).catch(() => null)));
+prueba("y la intervención sigue hasta que la autoricen", sql("select count(*) from fichas where trabajo = 'Limpieza del intercambiador'") === "1");
+await yo2.goto(APP + "intervenciones"); await yo2.waitForSelector(".pedidos-borrado .item:has-text('La cargué en la orden equivocada')");
+await foto(yo2, "90-pedido-borrado");
+await yo2.click(".pedidos-borrado .item:has-text('La cargué en la orden equivocada') button:has-text('Autorizar y borrar')"); await yo2.click(".ventana button[type=submit]");
+prueba("el jefe autoriza y se borra del historial", await aviso(yo2, /Intervención borrada/) && sql("select count(*) from fichas where trabajo = 'Limpieza del intercambiador'") === "0");
+await yo2.waitForSelector("tr:has-text('Cambio de sellos y prueba en vacío') button:has-text('Borrar')");
+prueba("el jefe tiene «Borrar» directo en cada intervención", true);
+await dir.goto(APP + "intervenciones"); await dir.waitForSelector("h1:has-text('Historial de intervenciones')");
+prueba("dirección no ve botones para borrar", !(await dir.$("main table button:has-text('Borrar'), main table button:has-text('Pedir borrar')")));
+
 console.log(`\n${ok} correctas, ${mal} con problemas, ${errores.length} errores de página`);
 await b.close();
 process.exit(mal || errores.length ? 1 : 0);

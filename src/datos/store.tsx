@@ -11,10 +11,10 @@ export const VACIO: Datos = {
   empresas: [], usuarios: [], usuario_empresas: [], areas: [], tipos_equipo: [], listas: [], config: [], proveedores: [], equipos: [],
   equipo_alias: [], documentos: [], movimientos_equipo: [], reportes_falla: [], ordenes: [], fichas: [], costos_orden: [],
   pedidos_compra: [], adjuntos: [], registro_cambios: [], temas: [], avisos: [], preventivos: [], facturacion: [],
-  mediciones: [], repuestos: [], movimientos_stock: [], analisis_falla: [], plantillas_preventivo: [], vencimientos: [], pedidos_clave: [], mails_usuarios: [],
+  mediciones: [], repuestos: [], movimientos_stock: [], analisis_falla: [], plantillas_preventivo: [], vencimientos: [], pedidos_clave: [], mails_usuarios: [], pedidos_borrado: [],
 };
 /** Tablas de migraciones que pueden no estar corridas todavía en la base: si faltan, la app sigue sin ellas. */
-const OPCIONALES = new Set<Tabla>(["facturacion", "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos", "pedidos_clave", "mails_usuarios"]);
+const OPCIONALES = new Set<Tabla>(["facturacion", "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos", "pedidos_clave", "mails_usuarios", "pedidos_borrado"]);
 /** Mediciones: solo las recientes (las del operario, de los últimos días; el historial completo queda en la base). */
 const DIAS_MEDICIONES: Partial<Record<Perfil, number>> = { operario: 3 };
 const ORDEN: Partial<Record<Tabla, [string, boolean]>> = {
@@ -31,8 +31,8 @@ export function tablasDe(p: Perfil): Tabla[] {
   const gestion: Tabla[] = [...comunes, "avisos", "preventivos", "proveedores", "movimientos_equipo", "ordenes", "fichas", "costos_orden", "pedidos_compra",
     "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos"];
   if (p === "direccion") return [...gestion, "registro_cambios", "facturacion"];
-  if (p === "jefe") return [...gestion, "documentos", "registro_cambios", "temas", "facturacion", "pedidos_clave", "mails_usuarios"];
-  return [...gestion, "documentos"];
+  if (p === "jefe") return [...gestion, "documentos", "registro_cambios", "temas", "facturacion", "pedidos_clave", "mails_usuarios", "pedidos_borrado"];
+  return [...gestion, "documentos", "pedidos_borrado"];
 }
 
 async function traer(t: Tabla, perfil: Perfil) {

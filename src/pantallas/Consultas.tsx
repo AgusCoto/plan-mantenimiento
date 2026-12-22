@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { useDatos } from "../datos/store";
 import { useSesion } from "../datos/sesion";
 import { useTema } from "../sistema/tema";
-import { Codigo, Emp, Pastilla, abrir, descargar } from "../comun/ui";
+import { Campo, Codigo, Emp, Pastilla, Ventana, abrir, avisar, confirmar, descargar } from "../comun/ui";
+import { sb, falla, mensajeError } from "../datos/supabase";
 import { fd, fdt, hoy, nf, pesos } from "../comun/formato";
 import { xlsx } from "../comun/exportar";
 import { Ico } from "../sistema/iconos";
@@ -71,8 +72,72 @@ export function BuscarFallas() {
 }
 
 /* ---------- Historial de intervenciones ---------- */
-export function HistorialIntervenciones() {
+/** Borra fotos y firma del almacenamiento (si alguna no se puede, queda huérfana: no molesta). */
+async function borrarArchivos(rutas: unknown) {
+  if (Array.isArray(rutas) && rutas.length) await sb().storage.from("adjuntos").remove(rutas as string[]).catch(() => {});
+}
+/** Borrar (el jefe) o pedir que se borre (encargado y técnicos) una intervención del historial. */
+function BorrarIntervencion({ f, resumen, jefe }: { f: Ficha; resumen: string; jefe: boolean }) {
   const d = useDatos(), tema = useTema();
+  return (
+    <Ventana titulo={jefe ? "Borrar la intervención" : "Pedir que se borre la intervención"} ok={jefe ? "Borrar" : "Enviar el pedido"} peligro={jefe} onSubmit={async (v) => {
+      const { data, error } = await sb().rpc("pedir_borrar_ficha", { p_ficha: f.id, p_motivo: v.motivo });
+      if (error) throw falla(mensajeError(error));
+      await borrarArchivos(data);
+      await d.recargar("fichas", "adjuntos", "ordenes", "pedidos_borrado");
+      avisar(jefe ? "Intervención borrada" : `Pedido enviado: lo tiene que autorizar el ${tema.t("jefe").toLowerCase()}`);
+    }}>
+      <p className="chico" style={{ whiteSpace: "pre-wrap" }}>{resumen}</p>
+      <p>{jefe ? <>Se borra del historial con sus fotos{f.firma_ruta ? " y la firma" : ""}. <b>No se puede deshacer.</b></> : <>El {tema.t("jefe").toLowerCase()} recibe el pedido y decide si se borra.</>}
+        {f.es_cierre && " Es la ficha de cierre: la orden vuelve a «en curso» y hay que cerrarla de nuevo."}</p>
+      <Campo label="¿Por qué hay que borrarla? *"><input type="text" name="motivo" required minLength={3} placeholder="Ej.: se cargó dos veces" /></Campo>
+    </Ventana>
+  );
+}
+function RechazarBorrado({ id }: { id: string }) {
+  const d = useDatos();
+  return (
+    <Ventana titulo="Rechazar el pedido de borrado" ok="Rechazar" onSubmit={async (v) => {
+      const { error } = await sb().rpc("resolver_borrado", { p_pedido: id, p_aprobar: false, p_respuesta: v.respuesta });
+      if (error) throw falla(mensajeError(error));
+      await d.recargar("pedidos_borrado"); avisar("Pedido rechazado");
+    }}>
+      <Campo label="Motivo del rechazo *"><input type="text" name="respuesta" required /></Campo>
+    </Ventana>
+  );
+}
+function PedidosBorrado({ jefe }: { jefe: boolean }) {
+  const d = useDatos(), tema = useTema();
+  const pend = d.pedidos_borrado.filter((x) => x.estado === "pendiente");
+  const resueltos = d.pedidos_borrado.filter((x) => x.estado !== "pendiente").sort((a, b) => (b.resuelto_en || "").localeCompare(a.resuelto_en || "")).slice(0, 20);
+  if (!pend.length && !resueltos.length) return null;
+  async function aprobar(id: string) {
+    const { data, error } = await sb().rpc("resolver_borrado", { p_pedido: id, p_aprobar: true });
+    if (error) { avisar(mensajeError(error)); return; }
+    await borrarArchivos(data);
+    await d.recargar("pedidos_borrado", "fichas", "adjuntos", "ordenes"); avisar("Intervención borrada");
+  }
+  return (
+    <section className="panel pedidos-borrado">
+      <h2 style={{ marginTop: 0 }}>Pedidos para borrar intervenciones{pend.length ? ` (${pend.length} sin resolver)` : ""}</h2>
+      {!jefe && pend.length > 0 && <p className="chico suave" style={{ marginTop: 0 }}>Los autoriza el {tema.t("jefe").toLowerCase()}.</p>}
+      {pend.length > 0 && <div className="lista">{pend.map((x) => <div key={x.id} className="item">
+        <div style={{ flex: 1 }}><b>{d.usuarioDe(x.pedido_por)?.nombre || "—"}</b> pide borrar: <span className="chico">{x.resumen}</span>
+          <div className="chico">Motivo: {x.motivo} · {fdt(x.creado_en)}</div></div>
+        {jefe ? <div className="botones"><button className="boton peligro chico" onClick={() => confirmar("Autorizar el borrado", <>Se borra la intervención con sus fotos. No se puede deshacer.</>, "Borrar", () => aprobar(x.id))}>Autorizar y borrar</button>
+          <button className="boton chico" onClick={() => abrir(<RechazarBorrado id={x.id} />)}>Rechazar</button></div>
+          : <Pastilla c="alerta">Esperando autorización</Pastilla>}
+      </div>)}</div>}
+      {resueltos.length > 0 && <details><summary className="chico">Resueltos ({resueltos.length})</summary><div className="lista">{resueltos.map((x) => <div key={x.id} className="item chico">
+        <div style={{ flex: 1 }}>{x.resumen}<div className="suave">Pidió {d.usuarioDe(x.pedido_por)?.nombre || "—"} · {x.motivo}{x.respuesta ? ` · Respuesta: ${x.respuesta}` : ""} · {x.resuelto_en ? fdt(x.resuelto_en) : ""}</div></div>
+        <Pastilla c={x.estado === "aprobado" ? "ok" : "critico"}>{x.estado === "aprobado" ? "Borrada" : "Rechazado"}</Pastilla></div>)}</div></details>}
+    </section>
+  );
+}
+export function HistorialIntervenciones() {
+  const d = useDatos(), tema = useTema(), s = useSesion();
+  const perfil = s.usuario!.perfil, jefe = perfil === "jefe", puedeBorrar = ["jefe", "encargado", "tecnico"].includes(perfil);
+  const pedida = (id: string) => d.pedidos_borrado.some((x) => x.ficha_id === id && x.estado === "pendiente");
   const [q, setQ] = useState(""); const [emp, setEmp] = useState(""); const [quien, setQuien] = useState(""); const [tipo, setTipo] = useState("");
   const [desde, setDesde] = useState(""); const [hasta, setHasta] = useState("");
   const l = d.fichas.map((f) => ({ f, o: d.ordenes.find((o) => o.id === f.orden_id) })).map((x) => ({ ...x, e: d.equipo(x.o?.equipo_id) }))
@@ -101,14 +166,18 @@ export function HistorialIntervenciones() {
         <label className="chico" style={{ display: "flex", gap: 4, alignItems: "center" }}>Desde <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
         <label className="chico" style={{ display: "flex", gap: 4, alignItems: "center" }}>Hasta <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></label>
       </div>
+      {puedeBorrar && <PedidosBorrado jefe={jefe} />}
       <p className="chico suave" style={{ margin: 0 }}>{l.length} intervenciones · {nf.format(horas)} h de trabajo · {nf.format(parada)} h de máquina parada</p>
-      <section className="panel">{l.length ? <div className="tabla"><table><thead><tr><th>Fecha</th><th>Equipo</th><th>Orden</th><th>Quién</th><th>Trabajo</th><th className="n">Horas</th></tr></thead><tbody>
+      <section className="panel">{l.length ? <div className="tabla"><table><thead><tr><th>Fecha</th><th>Equipo</th><th>Orden</th><th>Quién</th><th>Trabajo</th><th className="n">Horas</th>{puedeBorrar && <th></th>}</tr></thead><tbody>
         {l.slice(0, 500).map(({ f, o, e }) => (
           <tr key={f.id}><td className="num">{fdt(f.hecho_en)}</td><td>{e && <Link to={"/equipos/" + e.id}><Codigo>{e.codigo}</Codigo></Link>}<div className="chico">{e?.nombre}</div></td>
             <td>{o && <Link to={"/ordenes/" + o.id}>{tema.t("orden_abrev")}-{num4(o.numero)}</Link>}<div className="chico suave">{o?.tipo}</div></td>
             <td>{quienFicha(d, f)}{f.contratista_id && <div><Pastilla c="info">Externo</Pastilla></div>}</td>
             <td className="chico">{f.trabajo}{f.es_cierre && <> <Pastilla c="ok">Cierre</Pastilla></>}{f.causa && <div className="suave">Causa: {d.item("causa", f.causa)?.nombre}</div>}</td>
-            <td className="n">{nf.format(Number(f.horas))}{Number(f.horas_parada) > 0 && <div className="chico suave">{nf.format(Number(f.horas_parada))} parada</div>}</td></tr>))}
+            <td className="n">{nf.format(Number(f.horas))}{Number(f.horas_parada) > 0 && <div className="chico suave">{nf.format(Number(f.horas_parada))} parada</div>}</td>
+            {puedeBorrar && <td>{pedida(f.id) ? <Pastilla c="alerta">Borrado pedido</Pastilla>
+              : <button className="boton chico" aria-label="Borrar la intervención" title={jefe ? "Borrar" : "Pedir que se borre"} onClick={() => abrir(<BorrarIntervencion f={f} jefe={jefe}
+                resumen={`${fdt(f.hecho_en)} · ${e?.codigo || ""} · ${o ? tema.t("orden_abrev") + "-" + num4(o.numero) : ""} · ${quienFicha(d, f)} · ${nf.format(Number(f.horas))} h\n${f.trabajo}`} />)}>{jefe ? "Borrar" : "Pedir borrar"}</button>}</td>}</tr>))}
       </tbody></table></div> : <p className="vacio">No hay intervenciones con este filtro.</p>}</section>
     </>
   );
