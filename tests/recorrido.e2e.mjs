@@ -33,7 +33,8 @@ async function aviso(p, re) {
 /** Firma con el mouse en el recuadro de la ficha de cierre. */
 async function firmar(p, nombre) {
   await p.fill("input[name=supervisor]", nombre);
-  const cv = await (await p.$("canvas.firma")).boundingBox();
+  const lienzo = await p.$("canvas.firma"); await lienzo.scrollIntoViewIfNeeded();
+  const cv = await lienzo.boundingBox();
   await p.mouse.move(cv.x + 30, cv.y + 120); await p.mouse.down();
   for (let i = 1; i <= 12; i++) await p.mouse.move(cv.x + 30 + i * 18, cv.y + 120 - Math.sin(i / 2) * 50);
   await p.mouse.up();
