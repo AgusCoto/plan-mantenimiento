@@ -314,6 +314,8 @@ W-Main sigue funcionando hasta que decidas el cambio. La app nueva se instala **
 | 7 | **CPMV** (costo sobre valor de reposición) | costo de los últimos 12 meses ÷ valor de reposición, por equipo | Hasta 6 % por año |
 | 8 | **Distribución por tipo** | % de órdenes correctivas, preventivas y de mejora | Correctivo hasta 20 % |
 
+**Evolución mes a mes**: gráficos de los últimos 12 meses (disponibilidad, fallas, horas de parada, MTTR, cumplimiento del preventivo y costo), que comparan el último mes completo con el anterior. Los tres principales también están en el **Resumen para Dirección**.
+
 **Se calculan solos** con lo que ya se carga en la app: una *falla* es una orden correctiva con máquina parada; las horas de parada son las de las fichas (si no se cargaron, se estiman con las fechas del reporte y de la orden); los costos son la mano de obra (horas × valor hora), los repuestos y servicios de las órdenes y las reparaciones externas.
 
 **A mano** solo va lo que la app no puede saber, y la pantalla avisa qué falta:

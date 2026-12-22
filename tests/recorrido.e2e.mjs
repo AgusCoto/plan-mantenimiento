@@ -694,6 +694,10 @@ prueba("con sus nombres y referencias", ["MTBF", "MTTR", "Disponibilidad", "Conf
 prueba("la falla con máquina parada cuenta para el MTBF y el MTTR", !/Sin fallas/.test(await yo2.textContent(".kpi.ind[data-ind='1'] .v")) && /h$/.test((await yo2.textContent(".kpi.ind[data-ind='2'] .v")).trim()));
 prueba("la tabla por equipo muestra INY-INY-001 con su disponibilidad", /INY-INY-001/.test(await yo2.textContent(".tabla-ind")) && /%/.test(await yo2.textContent(".tabla-ind tbody tr:first-child")));
 prueba("avisa qué datos faltan para que sean exactos", /sin valor de reposición/.test(await yo2.textContent("main")) && /Falta la facturación/.test(await yo2.textContent("main")));
+prueba("se ve la evolución mes a mes, con 6 gráficos de 12 meses", (await yo2.$$(".evo svg")).length === 6 && (await yo2.$$eval(".evolucion tbody tr", (l) => l.length)) === 12);
+prueba("el mes en curso muestra la falla con parada", Number(await yo2.textContent(".evolucion tbody tr:last-child td:nth-child(3)")) >= 1);
+await yo2.hover(".evo[data-evo='fallas'] svg", { position: { x: 200, y: 60 } });
+prueba("al pasar el mouse se ve el valor del mes", !!(await yo2.waitForSelector(".evo[data-evo='fallas'] .evo-globo", { timeout: 3000 }).catch(() => null)));
 await foto(yo2, "70-indicadores");
 const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const ahora = new Date(), mesTxt = MES[ahora.getMonth()] + " " + ahora.getFullYear(), mesIso = ahora.getFullYear() + "-" + String(ahora.getMonth() + 1).padStart(2, "0") + "-01";

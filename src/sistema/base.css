@@ -509,11 +509,43 @@ a.kpi:hover, button.kpi:hover { border-color: var(--acento); }
   .encabezado { gap: var(--e3); } .encabezado > .sp { display: none; } .encabezado > div:first-child { flex-basis: 100%; }
   .velo-buscador { padding: max(var(--e3), env(safe-area-inset-top, 0px)) var(--e2) var(--e3); }
 }
+.guardar-tema { position: sticky; bottom: 0; }
+@media (max-width: 820px) { .guardar-tema { position: static; } }
+@media (min-width: 1100px) {
+  .kpis-ind { grid-template-columns: repeat(3, 1fr); }
+  .tabla td > .botones { flex-wrap: nowrap; } .tabla td > .botones .boton { white-space: nowrap; }
+}
+.encabezado > select { width: auto; }
+.boton.grande { max-width: 420px; }
+.informe > .grilla.g2 > .panel:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Evolución mes a mes (gráficos chicos) */
+.evolucion { display: flex; flex-direction: column; gap: var(--e3); } .evolucion h2 { margin: 0; }
+.evo-grilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: var(--e5) var(--e4); }
+.evo { margin: 0; min-width: 0; } .evo figcaption { display: flex; flex-direction: column; gap: 2px; }
+.evo .k { font-size: var(--t-s); font-weight: 600; } .evo .v { font-family: var(--f-titulos); font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
+.evo-dif { font-weight: 600; color: var(--tinta); } .evo-dif.ok { color: var(--ok); } .evo-dif.critico { color: var(--critico); }
+.evo-caja { position: relative; margin-top: var(--e2); }
+.evo svg { display: block; width: 100%; height: auto; touch-action: pan-y; border-radius: var(--r-s); }
+.evo-guia { stroke: var(--linea); stroke-width: 1; } .evo-cruz { stroke: var(--tinta-suave); stroke-width: 1; }
+.evo-meta { stroke: var(--tinta-suave); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.evo-eje { fill: var(--tinta-suave); font-size: 10px; font-family: var(--f-texto); }
+.evo-barra { fill: var(--acento); } .evo-barra.curso { fill-opacity: .45; } .evo-barra.foco { filter: brightness(1.15); }
+.evo-linea { fill: none; stroke: var(--acento); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.evo-linea.curso { stroke-opacity: .45; } .evo-punto.curso { stroke: var(--acento); fill: var(--superficie) !important; }
+.evo-punto { fill: var(--acento); stroke: var(--superficie); stroke-width: 2; }
+.evo-globo { position: absolute; bottom: calc(100% - 8px); transform: translateX(-50%); pointer-events: none; z-index: 5; white-space: nowrap; text-align: center; background: var(--superficie); color: var(--tinta);
+  border: var(--borde) solid var(--linea); border-radius: var(--r-m); padding: var(--e1) var(--e2); box-shadow: 0 6px 18px rgb(0 0 0 / .18); font-size: var(--t-s); }
+.evo-globo small { display: block; color: var(--tinta-suave); font-size: var(--t-xs); }
+.evolucion summary { cursor: pointer; color: var(--acento); min-height: 32px; }
+
 /* Filtros en el celular: el buscador a lo ancho y las listas de a dos */
 @media (max-width: 700px) {
   .filtros { display: grid; grid-template-columns: 1fr 1fr; }
   .filtros input, .filtros select { width: 100%; }
   .filtros > * { min-width: 0; }
+  .filtros:has(> input[type=search]) > :last-child:nth-child(even), .filtros:not(:has(> input[type=search])) > :last-child:nth-child(odd):not(:only-child),
+  .kpis:not(.kpis-ind) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .filtros input[type=search] { grid-column: 1 / -1; order: -1; }
   .filtros label:has(input[type=date]), .filtros label:has(input[type=month]) { flex-direction: column; align-items: stretch !important; }
   .filtros .opciones span { width: 100%; justify-content: center; }

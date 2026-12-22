@@ -159,7 +159,7 @@ export function Apariencia() {
       )}
       <div className="apariencia">
         <div className="form">{editor}
-          <div className="panel form" style={{ position: "sticky", bottom: 0 }}>
+          <div className="panel form guardar-tema">
             <input type="text" placeholder="Nota de esta versión (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} aria-label="Nota de la versión" />
             <div className="botones">
               <button className="boton pri" disabled={!cambios} onClick={() => alGuardar(false)}>Guardar y aplicar a todos</button>

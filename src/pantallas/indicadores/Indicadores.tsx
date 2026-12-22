@@ -10,6 +10,7 @@ import { Campo, Codigo, avisar } from "../../comun/ui";
 import { fdt, nf, nf0, pesos } from "../../comun/formato";
 import { Ico } from "../../sistema/iconos";
 import type { Equipo } from "../../datos/tipos";
+import { Evolucion } from "./Evolucion";
 import { backlog, costos, cumplimiento, distribucion, horasSemana, indicadoresEquipo, periodo, type IndEquipo } from "./calculo";
 
 type D = ReturnType<typeof useDatos>;
@@ -131,6 +132,8 @@ export function Indicadores() {
           referencia="Meta: 90 % o más. Es el que mejor muestra si el plan se cumple: sin preventivo a tiempo, vuelven las correctivas."
           formula={<>Órdenes preventivas que vencían en el período y se terminaron hasta su fecha de vencimiento ÷ todas las que vencían en el período (sin contar las anuladas ni las que todavía no vencieron).</>} />
       </div>
+
+      <Evolucion emp={emp} hasta={p.meses[p.meses.length - 1]} />
 
       <section className="panel">
         <h2>Por equipo</h2>

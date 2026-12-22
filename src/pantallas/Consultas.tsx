@@ -1,5 +1,6 @@
 // Consultas e informes (como en W-Main): buscar fallas anteriores, historial de intervenciones,
 // informe mensual, resumen para dirección, manuales y «¿Dónde está cada cosa?».
+import { Evolucion } from "./indicadores/Evolucion";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useDatos } from "../datos/store";
@@ -264,6 +265,7 @@ export function ResumenDireccion() {
         <Kpi v={compras.length} k={"Compras por aprobar · " + pesos(compras.reduce((a, p) => a + Number(p.monto_estimado || 0), 0))} />
         <Kpi v={pesos(gastoMes)} k={"Gasto del mes (" + MESES[Number(mes.slice(5)) - 1] + ")"} />
       </div>
+      <Evolucion emp={emp} solo={["disponibilidad", "parada", "costo"]} />
       <div className="grilla g2">
         <section className="panel"><h2>Equipos parados o en reparación</h2>{parados.length ? <div className="lista">{parados.map((e) => { const [t, c] = estadoEquipo(e.estado); return (
           <Link key={e.id} className="item" to={"/equipos/" + e.id}><div className="cuerpo-item"><div className="t">{e.nombre}</div><div className="meta"><Codigo>{e.codigo}</Codigo>{d.empresa(e.empresa_ubicacion_id)?.sigla}</div></div><Pastilla c={c}>{t}</Pastilla></Link>); })}</div>

@@ -164,3 +164,27 @@ export function cumplimiento(ordenes: Orden[], p: Periodo) {
   }
   return { total, aTiempo, tarde, pendientes, pct: total ? aTiempo / total : null };
 }
+
+export interface MesEvolucion { mes: string; disponibilidad: number | null; fallas: number | null; parada: number | null; mttr: number | null; cumplimiento: number | null; costo: number | null }
+/** Los 12 meses que terminan en `hasta` (AAAA-MM; si falta, el actual). Un mes anterior a los primeros datos queda en null (no en cero). */
+export function evolucion(d: D, empresa: string, hasta = local(Date.now())): MesEvolucion[] {
+  const [a, m] = hasta.split("-").map(Number);
+  const todo = { desde: new Date(a, m - 12, 1).getTime(), hasta: Math.min(new Date(a, m, 1).getTime(), Date.now()), meses: [] };
+  const de = (e: Equipo | undefined) => !empresa || e?.empresa_duena_id === empresa || e?.empresa_ubicacion_id === empresa;
+  const equipos = d.equipos.filter(de).map((e) => ({ e, vida: vida(d, e, todo), conFallas: d.ordenes.some((o) => o.equipo_id === e.id && o.tipo === "correctiva") }));
+  const ordenes = d.ordenes.filter((o) => de(d.equipo(o.equipo_id)));
+  const gasto = costos(d, todo.desde, todo.hasta, (x) => !empresa || x.empresa === empresa).porMes;
+  return Array.from({ length: 12 }, (_, i) => {
+    const mes = local(new Date(a, m - 12 + i, 1).getTime()), p = periodo(mes, 1);
+    let operacion = 0, parada = 0, n = 0;
+    for (const x of equipos) {
+      const op = (Math.max(0, Math.min(p.hasta, x.vida[1]) - Math.max(p.desde, x.vida[0])) / SEMANA) * horasSemana(d, x.e);
+      if (op <= 0) continue;
+      operacion += op;
+      if (x.conFallas) { const f = fallas(d, x.e, p); n += f.length; parada += Math.min(op, f.reduce((s, y) => s + y.horas, 0)); }
+    }
+    const hay = operacion > 0;
+    return { mes, disponibilidad: hay ? (operacion - parada) / operacion : null, fallas: hay ? n : null, parada: hay ? parada : null, mttr: n ? parada / n : null,
+      cumplimiento: cumplimiento(ordenes, p).pct, costo: hay || gasto.has(mes) ? gasto.get(mes) || 0 : null };
+  });
+}
