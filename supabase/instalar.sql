@@ -4457,9 +4457,15 @@ create trigger d_avisar after update of compartido on public.proyectos for each 
 
 -- ---------- Archivos (privados): proyectos/<proyecto>/<archivo> ----------
 insert into storage.buckets (id, name, public, file_size_limit) values ('proyectos', 'proyectos', false, 52428800) on conflict (id) do nothing;
-drop policy if exists mant_proyectos_ver on storage.objects;
-create policy mant_proyectos_ver on storage.objects for select to authenticated using (bucket_id = 'proyectos' and public.ve_archivo_proyecto(name));
-drop policy if exists mant_proyectos_subir on storage.objects;
-create policy mant_proyectos_subir on storage.objects for insert to authenticated with check (bucket_id = 'proyectos' and public.es('jefe'));
-drop policy if exists mant_proyectos_borrar on storage.objects;
-create policy mant_proyectos_borrar on storage.objects for delete to authenticated using (bucket_id = 'proyectos' and public.es('jefe'));
+-- (se crean solo si faltan: así se puede volver a correr sin ser dueño de storage.objects)
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'mant_proyectos_ver') then
+    create policy mant_proyectos_ver on storage.objects for select to authenticated using (bucket_id = 'proyectos' and public.ve_archivo_proyecto(name));
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'mant_proyectos_subir') then
+    create policy mant_proyectos_subir on storage.objects for insert to authenticated with check (bucket_id = 'proyectos' and public.es('jefe'));
+  end if;
+  if not exists (select 1 from pg_policies where schemaname = 'storage' and tablename = 'objects' and policyname = 'mant_proyectos_borrar') then
+    create policy mant_proyectos_borrar on storage.objects for delete to authenticated using (bucket_id = 'proyectos' and public.es('jefe'));
+  end if;
+end $$;
