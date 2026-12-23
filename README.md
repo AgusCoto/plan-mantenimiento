@@ -130,6 +130,18 @@ update auth.users set encrypted_password = extensions.crypt('<clave nueva>', ext
  where email = '<usuario>@cuentas.mantenimiento.app';
 ```
 
+### 5 bis. Informe semanal a Dirección
+
+**Menú → Informe semanal** (de lunes a domingo) se arma solo: cada falla con su descripción y qué se hizo, horas de máquina parada, trabajos y gastos. El jefe lo revisa, corrige los textos, suma un comentario y toca **Programar el envío** (día, hora y mails) o lo envía en el momento. Se envía una copia fija de lo que revisó: lo que se cargue después no la cambia, y **Volver a revisar** cancela el envío. Nada sale sin que el jefe lo programe; los viernes a las 15 la app se lo recuerda si falta. Dirección y los encargados ven solo los informes enviados de las empresas a las que acceden (el de todas las empresas, quien accede a todas). El día, la hora y los mails que propone la primera vez se eligen en **Configuración → Informes**.
+
+Puesta en marcha, una sola vez:
+
+1. SQL Editor → pegá `supabase/migrations/20261222000300_informe_semanal.sql` → **Run**. Con esto ya llega como aviso en la app.
+2. Para el mail: hacé los pasos 1, 2 y 4 de **Recuperar la contraseña por mail** (cuenta de Brevo y los tres secretos), si no los hiciste.
+3. Supabase → **Edge Functions → Deploy a new function → Via Editor**. Nombre: `informe-semanal`. Pegá `supabase/functions/informe-semanal/index.ts`, **Deploy**, y desactivá **Verify JWT**: la llama la propia base y solo envía lo que ya está programado. (Con la CLI: `npx supabase functions deploy informe-semanal --no-verify-jwt`.)
+
+Si el mail falla, Dirección igual lo ve en la app, al jefe le llega un aviso con el motivo y en el informe aparece **Reintentar el mail**.
+
 ## 6. Conectar GitHub
 
 El código vive en este repositorio. Para que las tareas automáticas funcionen:
@@ -290,7 +302,7 @@ W-Main sigue funcionando hasta que decidas el cambio. La app nueva se instala **
 - **Menú** por secciones que se pliegan: Día a día, Equipos, Stock y compras, Historial, Informes y Ajustes. Cada dispositivo recuerda las que dejaste abiertas, y una sección plegada muestra cuántos pendientes tiene adentro. En el celular, abajo: **Inicio**, **Órdenes**, el botón grande **Escanear** (lee el QR también en iPhone, o el chip NFC en Android), **Fallas** (los reportes; para el operario es **Falla** y abre el formulario para avisar) y **Menú**.
 - **Más acciones** (en la ficha del equipo y en la orden): lo que se usa menos, con lo delicado (Anular, Eliminar, Dar de baja) al final y en rojo.
 - **Preventivos** (Menú → Preventivos, y en la ficha de cada equipo): tareas cada N días, semanas, meses, años u horas de uso. Tarjetas **Vencidas / Próximas / Al día / Sin datos** (también en Inicio) y la lista con lo más urgente primero. El jefe arma el plan; el jefe y el encargado tocan **Generar orden** (o «Ya se hizo»). Al terminar la orden, la tarea queda al día. Los vencidos llegan en los avisos diarios.
-- **Historial e Informes**: Buscar fallas anteriores, Historial de intervenciones (con Excel), Intervenciones externas, Informe mensual y Resumen para Dirección (se imprimen o guardan en PDF), Historial de modificaciones y Exportar datos. **Manuales** reúne los documentos de todos los equipos. **¿Dónde está cada cosa?** explica dónde se hace cada cosa.
+- **Historial e Informes**: Buscar fallas anteriores, Historial de intervenciones (con Excel), Intervenciones externas, Informe semanal y Resumen para Dirección (se imprimen o guardan en PDF), Historial de modificaciones y Exportar datos. **Manuales** reúne los documentos de todos los equipos. **¿Dónde está cada cosa?** explica dónde se hace cada cosa.
 - La app se llama **W-Main · Plan de mantenimiento** y el perfil del jefe figura como **Gerente de mantenimiento** (se cambia en Configuración → Vocabulario).
 
 ## 12. Remito interno e intervenciones externas

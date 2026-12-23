@@ -37,6 +37,7 @@ function armar(d: D, semana: string, emp: string, abrev: string): ContenidoInfor
 
   // Una falla por orden correctiva que se abrió o se trabajó en la semana, y por reporte que todavía no tiene orden
   const nombreFalla = (k: string) => d.item("tipo_falla", k)?.nombre || k;
+  const describir = (k: string, texto: string | null | undefined) => { const n = nombreFalla(k); return recortar(!texto ? n : texto.toLowerCase().startsWith(n.toLowerCase()) ? texto : `${n}: ${texto}`); };
   const fallas: FallaInforme[] = [];
   for (const o of ordenes.filter((x) => x.tipo === "correctiva")) {
     const r = d.reportes_falla.find((x) => x.id === o.reporte_id), fs = fichas.filter((f) => f.orden_id === o.id);
@@ -45,12 +46,12 @@ function armar(d: D, semana: string, emp: string, abrev: string): ContenidoInfor
     const [estado, color]: [string, FallaInforme["color"]] = !ACTIVAS.includes(o.estado) ? ["Resuelta", "ok"] : o.estado === "esperando_repuesto" ? ["Espera un repuesto", "critico"]
       : o.estado === "en_curso" ? ["En reparación", "info"] : ["Pendiente", "alerta"];
     fallas.push({ id: o.id, orden: `${abrev}-${num4(o.numero)}`, orden_id: o.id, codigo: e?.codigo || "—", equipo: e?.nombre || "", estado, color,
-      falla: recortar(r ? `${nombreFalla(r.tipo_falla)}${texto ? ": " + texto : ""}` : texto), hecho: recortar(fs.map((f) => f.trabajo.replace(/[.\s]+$/, "")).join(". ")),
+      falla: r ? describir(r.tipo_falla, texto) : recortar(texto), hecho: recortar(fs.map((f) => f.trabajo.replace(/[.\s]+$/, "")).join(". ")),
       parada: fs.reduce((a, f) => a + Number(f.horas_parada), 0) });
   }
   for (const r of reportes.filter((x) => !x.orden_id)) {
     const e = d.equipo(r.equipo_id);
-    fallas.push({ id: r.id, codigo: e?.codigo || "—", equipo: e?.nombre || "", falla: recortar(`${nombreFalla(r.tipo_falla)}${r.texto ? ": " + r.texto : ""}`), hecho: "", estado: "Reportada, sin orden", color: "alerta", parada: 0 });
+    fallas.push({ id: r.id, codigo: e?.codigo || "—", equipo: e?.nombre || "", falla: describir(r.tipo_falla, r.texto), hecho: "", estado: "Reportada, sin orden", color: "alerta", parada: 0 });
   }
   fallas.sort((a, b) => b.parada - a.parada || a.codigo.localeCompare(b.codigo));
 
@@ -110,7 +111,8 @@ export function InformeSemanal() {
 }
 
 function Fijo({ i, jefe }: { i: Informe; jefe: boolean }) {
-  const hacer = async (fn: string, ok: string) => { try { await llamar(fn, { p_id: i.id }); avisar(ok); } catch (e) { avisar((e as ErrorUsuario).msg || "No se pudo."); } };
+  const { recargar } = useDatos();
+  const hacer = async (fn: string, ok: string) => { try { await llamar(fn, { p_id: i.id }); await recargar("informes_semanales"); avisar(ok); } catch (e) { avisar((e as ErrorUsuario).msg || "No se pudo."); } };
   const mails = i.destinatarios.join(", ");
   return (
     <>
@@ -147,7 +149,7 @@ function Editor({ semana, emp, inf, jefe }: { semana: string; emp: string; inf?:
   const guardar = () => {
     if (!sucio.current) return;
     sucio.current = false; setEstado("Guardando…");
-    cola.current = cola.current.then(() => llamar("guardar_informe", args)).then(() => setEstado("Cambios guardados"), (e) => { sucio.current = true; setEstado("Sin guardar: " + ((e as ErrorUsuario).msg || "no se pudo")); });
+    cola.current = cola.current.then(() => llamar("guardar_informe", args)).then(() => { setEstado("Cambios guardados"); d.recargar("informes_semanales"); }, (e) => { sucio.current = true; setEstado("Sin guardar: " + ((e as ErrorUsuario).msg || "no se pudo")); });
   };
   const editar = jefe ? {
     texto: (id: string, k: "falla" | "hecho", v: string) => { sucio.current = true; setPropios((p) => ({ ...p, [id]: { ...p[id], [k]: v } })); },
@@ -160,7 +162,7 @@ function Editor({ semana, emp, inf, jefe }: { semana: string; emp: string; inf?:
           <div><h2>Revisalo antes de enviarlo</h2><p>Podés corregir la descripción de cada falla y sumar un comentario. Nada le llega a Dirección hasta que lo programes. {estado && <b role="status">{estado}</b>}</p></div>
           <div className="botones"><button className="boton pri" onClick={async () => {
             await cola.current;
-            abrir(<Programar semana={semana} emp={emp} enviar={(dest, cuando) => llamar("programar_informe", { ...args, p_contenido: { ...c, generado_en: new Date().toISOString() }, p_destinatarios: dest, p_enviar_en: cuando, p_url: SUPABASE_URL + "/functions/v1/informe-semanal" })} />);
+            abrir(<Programar semana={semana} emp={emp} enviar={async (dest, cuando) => { await llamar("programar_informe", { ...args, p_contenido: { ...c, generado_en: new Date().toISOString() }, p_destinatarios: dest, p_enviar_en: cuando, p_url: SUPABASE_URL + "/functions/v1/informe-semanal" }); await d.recargar("informes_semanales"); }} />);
           }}><Ico n="reloj" />Programar el envío</button></div>
         </section>
       )}
@@ -209,7 +211,7 @@ function Cuerpo({ c, comentario, editar }: { c: ContenidoInforme; comentario: st
     <>
       {editar ? <section className="panel no-imprimir"><Campo label="Comentario para Dirección (opcional)"><textarea rows={3} maxLength={5000} value={comentario} onChange={(e) => editar.comentario(e.target.value)} onBlur={editar.guardar} placeholder="Lo más importante de la semana, en pocas palabras" /></Campo></section> : null}
       {comentario && <section className={"panel comentario" + (editar ? " solo-imprimir" : "")}><h2>Comentario de mantenimiento</h2><p>{comentario}</p></section>}
-      <div className="kpis">{c.numeros.map((n) => <Kpi key={n.k} v={n.v} k={n.k} c={n.c} />)}</div>
+      <div className="kpis kpis-informe">{c.numeros.map((n) => <Kpi key={n.k} v={n.v} k={n.k} c={n.c} />)}</div>
       <section className="panel"><h2>Fallas de los equipos</h2>
         {c.fallas.length ? <ul className="fallas-informe">{c.fallas.map((f) => (
           <li key={f.id} data-color={f.color}>
