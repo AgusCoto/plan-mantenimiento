@@ -958,6 +958,34 @@ await cel.goto(APP + "equipos"); await cel.waitForSelector("td[data-col='Código
 prueba("en el celular la tabla se ve como fichas, sin cortarse", await cel.evaluate(() => { const t = document.querySelector(".tabla"); return t.scrollWidth <= t.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; }));
 await cel.goto(APP); await cel.waitForSelector(".op h1, main h1"); prueba("el técnico no ve «Nuevo → Orden de trabajo»", await tec.goto(APP).then(() => tec.click(".barra .nuevo")).then(async () => !/Orden de trabajo/.test(await tec.textContent("[role=menu]"))));
 
+console.log("Proyectos: averiguaciones, presupuesto y presentación");
+{
+  const p = yo2, guardar = async () => { await p.click(".ventana button[type=submit]"); await p.waitForSelector(".ventana", { state: "detached", timeout: 15000 }); };
+  await p.goto(APP + "proyectos"); await p.click("button:has-text('Parque de paneles solares')"); await p.fill(".ventana textarea[name=objetivo]", "Bajar el gasto de energía de la planta"); await guardar();
+  await p.waitForURL(/\/proyectos\/[0-9a-f-]{36}$/); prueba("se crea un proyecto desde las sugerencias", /Parque de paneles solares/.test(await p.textContent("h1")));
+  const url = p.url();
+  await p.click("button:has-text('Cargar averiguación')"); await p.fill("[name=titulo]", "Oferta de paneles"); await p.fill("[name=detalle]", "Entregan en 30 días, garantía de 25 años.");
+  await p.selectOption("[name=proveedor]", "__nuevo__"); await p.fill("[name=proveedor_nombre]", "Solar del Plata"); await p.setInputFiles(".ventana input[type=file]", { name: "hoja panel.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 prueba") }); await p.check("[name=destacada]"); await guardar();
+  prueba("se carga un mail con su proveedor y su archivo", !!(await p.waitForSelector(".averiguaciones li:has-text('Solar del Plata') .archivo:has-text('hoja panel.pdf')", { timeout: 8000 }).catch(() => null)));
+  await p.fill("input[aria-label='Buscar en las averiguaciones']", "garantia"); prueba("se encuentra por una palabra del texto, sin acentos", (await p.$$(".averiguaciones li")).length === 1);
+  await p.fill("input[aria-label='Buscar en las averiguaciones']", "zzz"); prueba("y si no está, no aparece", (await p.$$(".averiguaciones li")).length === 0);
+  await p.click("[role=tab]:has-text('Proveedores')"); prueba("el proveedor se sumó solo al proyecto", !!(await p.waitForSelector("main tr:has-text('Solar del Plata')", { timeout: 8000 }).catch(() => null)));
+  await p.click("[role=tab]:has-text('Presupuesto')");
+  for (const [desc, op, precio, mon] of [["Paneles A", "Opción A", "1000", "USD"], ["Paneles B", "Opción B", "800", "USD"], ["Obra civil", "", "150000", "ARS"]]) {
+    await p.click("button:has-text('Agregar renglón')"); await p.fill("[name=descripcion]", desc); await p.fill("[name=opcion]", op); await p.fill("[name=precio]", precio); await p.selectOption("[name=moneda]", mon); await guardar(); await p.waitForSelector(`main tr:has-text('${desc}')`); }
+  prueba("con pesos y dólares pide el valor del dólar", !!(await p.waitForSelector("text=cargá el valor del dólar", { timeout: 5000 }).catch(() => null)));
+  await p.fill("label:has-text('Dólar (pesos') input", "1500"); await p.press("label:has-text('Dólar (pesos') input", "Tab");
+  await p.waitForSelector(".alternativas"); const alt = await p.textContent(".alternativas");
+  prueba("calcula cada alternativa con lo común, el IVA y los imprevistos", alt.includes("1.464") && alt.includes("1.198"), alt);   // (1000+100)·1,21·1,10 y (800+100)·1,21·1,10
+  await p.click(".alternativas section:has-text('Opción B') button"); await p.waitForSelector(".alternativas .elegida:has-text('Opción B')"); await foto(p, "95-proyecto-presupuesto");
+  await p.click("[role=tab]:has-text('Presentación')"); await p.waitForSelector(".diapo"); const dia = await p.textContent(".diapos");
+  prueba("la presentación sale sola de lo cargado", ["Bajar el gasto de energía", "Oferta de paneles", "Solar del Plata", "Comparación de alternativas", "Inversión total"].every((x) => dia.includes(x)), dia);
+  await foto(p, "96-proyecto-presentacion");
+  await p.click("button:has-text('Presentar')"); await p.waitForSelector(".proyector"); await p.keyboard.press("ArrowRight"); prueba("se presenta a pantalla completa y avanza con las flechas", /2 de/.test(await p.textContent(".proyector .controles"))); await p.keyboard.press("Escape"); await p.waitForSelector(".proyector", { state: "detached" });
+  await p.click("button:has-text('Compartir con Dirección')"); await guardar(); await p.waitForSelector("button:has-text('Dejar de compartir')");
+  await dir.goto(url); await dir.waitForSelector(".diapo"); prueba("dirección ve la presentación, sin las herramientas de carga", !(await dir.$("[role=tab]")) && !(await dir.$("button:has-text('Editar')")));
+}
+
 console.log(`\n${ok} correctas, ${mal} con problemas, ${errores.length} errores de página`);
 await b.close();
 process.exit(mal || errores.length ? 1 : 0);

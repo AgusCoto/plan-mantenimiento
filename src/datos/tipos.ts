@@ -120,12 +120,31 @@ export interface InformeSemanal extends Control {
   mail_estado: "pendiente" | "enviado" | "error" | null; mail_error: string | null;
 }
 
+/* Proyectos de desarrollo o construcción */
+export type Moneda = "ARS" | "USD";
+export type EstadoProyecto = "idea" | "averiguando" | "presupuestado" | "presentado" | "aprobado" | "en_obra" | "terminado" | "pausado";
+export interface TextosPresentacion { beneficios?: string; pasos?: string; pedido?: string; ocultas?: string[] }
+export interface Proyecto extends Control {
+  id: string; nombre: string; objetivo: string | null; empresa_id: string | null; estado: EstadoProyecto; fecha_objetivo: string | null; moneda: Moneda; dolar: number | null;
+  imprevistos: number; opcion_elegida: string | null; presentacion: TextosPresentacion; compartido: boolean;
+}
+export interface ArchivoProyecto { ruta: string; nombre: string; mime: string; bytes: number }
+export type TipoAveriguacion = "mail" | "llamada" | "visita" | "cotizacion" | "hoja_datos" | "plano" | "foto" | "enlace" | "nota";
+export interface Averiguacion extends Control {
+  id: string; proyecto_id: string; tipo: TipoAveriguacion; titulo: string; detalle: string | null; fecha: string; proveedor_id: string | null; url: string | null; archivos: ArchivoProyecto[]; destacada: boolean;
+}
+export interface ProveedorProyecto extends Control { id: string; proyecto_id: string; proveedor_id: string; estado: "por_contactar" | "contactado" | "esperando" | "cotizo" | "elegido" | "descartado"; notas: string | null }
+export interface CostoProyecto extends Control {
+  id: string; proyecto_id: string; opcion: string | null; rubro: string | null; descripcion: string; cantidad: number; unidad: string | null; precio: number; moneda: Moneda; iva: number; proveedor_id: string | null;
+}
+
 export interface Datos {
   empresas: Empresa[]; usuarios: Usuario[]; usuario_empresas: UsuarioEmpresa[]; areas: Area[]; tipos_equipo: TipoEquipo[]; listas: ItemLista[]; config: Config[];
   proveedores: Proveedor[]; equipos: Equipo[]; equipo_alias: Alias[]; documentos: Documento[]; movimientos_equipo: Movimiento[]; reportes_falla: Reporte[];
   ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[]; facturacion: Facturacion[];
   mediciones: Medicion[]; repuestos: Repuesto[]; movimientos_stock: MovStock[]; analisis_falla: Analisis[]; plantillas_preventivo: Plantilla[]; vencimientos: Vencimiento[];
   pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[]; pedidos_borrado: PedidoBorrado[]; informes_semanales: InformeSemanal[];
+  proyectos: Proyecto[]; proyecto_averiguaciones: Averiguacion[]; proyecto_proveedores: ProveedorProyecto[]; proyecto_costos: CostoProyecto[];
 }
 export type Tabla = keyof Datos;
 

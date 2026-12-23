@@ -142,6 +142,17 @@ Puesta en marcha, una sola vez:
 
 Si el mail falla, Dirección igual lo ve en la app, al jefe le llega un aviso con el motivo y en el informe aparece **Reintentar el mail**.
 
+### 5 ter. Proyectos
+
+**Menú → Proyectos** reúne lo que se averigua para cada desarrollo u obra (parque solar, encajadora, llenado de químicos…):
+
+- **Averiguaciones**: mails (pegando el texto), cotizaciones, hojas de datos, llamadas, visitas, planos, fotos y enlaces, con sus archivos (hasta 50 MB cada uno) y su proveedor. Se buscan por cualquier palabra, también desde el buscador general (Ctrl+K).
+- **Proveedores**: son los mismos de «Proveedores y contratistas», con en qué quedó cada uno en este proyecto. Se suman solos al cargar una averiguación.
+- **Presupuesto**: renglones en pesos o dólares, con IVA e imprevistos, y alternativas para comparar. Se baja en Excel.
+- **Presentación**: diapositivas que salen solas de lo anterior. Se muestran a pantalla completa o se guardan en PDF.
+
+Los carga el jefe. **Compartir con Dirección** les manda un aviso; Dirección ve la presentación, los proveedores y el presupuesto, y de las averiguaciones solo las marcadas con la estrella. Necesita la migración `20261223000100_proyectos.sql`.
+
 ## 6. Conectar GitHub
 
 El código vive en este repositorio. Para que las tareas automáticas funcionen:

@@ -12,6 +12,7 @@ export const HOJAS: [Tabla, string][] = [
   ["fichas", "Fichas de trabajo"], ["costos_orden", "Costos"], ["pedidos_compra", "Pedidos de compra"], ["adjuntos", "Fotos y videos"], ["facturacion", "Facturación"],
   ["mediciones", "Mediciones y checklists"], ["repuestos", "Stock de repuestos"], ["movimientos_stock", "Movimientos de stock"], ["analisis_falla", "Análisis de fallas"],
   ["plantillas_preventivo", "Plantillas de preventivos"], ["vencimientos", "Vencimientos"],
+  ["proyectos", "Proyectos"], ["proyecto_averiguaciones", "Proyectos averiguaciones"], ["proyecto_proveedores", "Proyectos proveedores"], ["proyecto_costos", "Proyectos presupuesto"],
   ["registro_cambios", "Registro de cambios"],
 ];
 

@@ -104,7 +104,7 @@ export function InformeSemanal() {
       </div>
       {fijo?.contenido ? <Fijo i={fijo} jefe={jefe} />
         : perfil === "direccion" ? <section className="panel"><p className="vacio">El informe de esta semana todavía no está. Te llega un aviso cuando mantenimiento lo revisa y lo envía.</p></section>
-          : <Editor key={semana + "|" + empresa} semana={semana} emp={empresa} inf={inf} jefe={jefe} />}
+          : <Editor key={semana + "|" + empresa} semana={semana} emp={empresa} inf={inf} jefe={jefe && !d.desdeCopia} />}
       <Anteriores jefe={jefe} actual={inf?.id} ir={ir} />
     </div>
   );

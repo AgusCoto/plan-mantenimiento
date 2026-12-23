@@ -12,9 +12,10 @@ export const VACIO: Datos = {
   equipo_alias: [], documentos: [], movimientos_equipo: [], reportes_falla: [], ordenes: [], fichas: [], costos_orden: [],
   pedidos_compra: [], adjuntos: [], registro_cambios: [], temas: [], avisos: [], preventivos: [], facturacion: [],
   mediciones: [], repuestos: [], movimientos_stock: [], analisis_falla: [], plantillas_preventivo: [], vencimientos: [], pedidos_clave: [], mails_usuarios: [], pedidos_borrado: [], informes_semanales: [],
+  proyectos: [], proyecto_averiguaciones: [], proyecto_proveedores: [], proyecto_costos: [],
 };
 /** Tablas de migraciones que pueden no estar corridas todavía en la base: si faltan, la app sigue sin ellas. */
-const OPCIONALES = new Set<Tabla>(["facturacion", "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos", "pedidos_clave", "mails_usuarios", "pedidos_borrado", "informes_semanales"]);
+const OPCIONALES = new Set<Tabla>(["facturacion", "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos", "pedidos_clave", "mails_usuarios", "pedidos_borrado", "informes_semanales", "proyectos", "proyecto_averiguaciones", "proyecto_proveedores", "proyecto_costos"]);
 /** Mediciones: solo las recientes (las del operario, de los últimos días; el historial completo queda en la base). */
 const DIAS_MEDICIONES: Partial<Record<Perfil, number>> = { operario: 3 };
 const ORDEN: Partial<Record<Tabla, [string, boolean]>> = {
@@ -22,6 +23,7 @@ const ORDEN: Partial<Record<Tabla, [string, boolean]>> = {
   ordenes: ["numero", false], pedidos_compra: ["numero", false], reportes_falla: ["hecho_en", false], fichas: ["hecho_en", true],
   movimientos_equipo: ["creado_en", false], registro_cambios: ["id", false], temas: ["version", false], usuarios: ["nombre", true],
   mediciones: ["hecho_en", false], movimientos_stock: ["hecho_en", false], repuestos: ["nombre", true], vencimientos: ["vence", true], informes_semanales: ["semana", false],
+  proyectos: ["nombre", true], proyecto_averiguaciones: ["fecha", false], proyecto_costos: ["creado_en", true],
 };
 const CLAVE: Partial<Record<Tabla, string>> = { tipos_equipo: "sigla", config: "clave", equipo_alias: "alias", usuario_empresas: "usuario_id", listas: "lista", temas: "id", mails_usuarios: "usuario_id" };
 
@@ -30,8 +32,8 @@ export function tablasDe(p: Perfil): Tabla[] {
   if (p === "operario") return [...comunes, "mediciones"];
   const gestion: Tabla[] = [...comunes, "avisos", "preventivos", "proveedores", "movimientos_equipo", "ordenes", "fichas", "costos_orden", "pedidos_compra",
     "mediciones", "repuestos", "movimientos_stock", "analisis_falla", "plantillas_preventivo", "vencimientos"];
-  if (p === "direccion") return [...gestion, "registro_cambios", "facturacion", "informes_semanales"];
-  if (p === "jefe") return [...gestion, "documentos", "registro_cambios", "temas", "facturacion", "pedidos_clave", "mails_usuarios", "pedidos_borrado", "informes_semanales"];
+  if (p === "direccion") return [...gestion, "registro_cambios", "facturacion", "informes_semanales", "proyectos", "proyecto_averiguaciones", "proyecto_proveedores", "proyecto_costos"];
+  if (p === "jefe") return [...gestion, "documentos", "registro_cambios", "temas", "facturacion", "pedidos_clave", "mails_usuarios", "pedidos_borrado", "informes_semanales", "proyectos", "proyecto_averiguaciones", "proyecto_proveedores", "proyecto_costos"];
   return [...gestion, "documentos", "pedidos_borrado", ...(p === "encargado" ? ["informes_semanales" as Tabla] : [])];
 }
 

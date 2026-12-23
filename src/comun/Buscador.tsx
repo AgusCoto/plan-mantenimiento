@@ -26,6 +26,9 @@ export function Buscador({ secciones }: { secciones: Seccion[] }) {
       r.push({ grupo: tema.t("ordenes"), ico: "ordenes", t: `${n} · ${o.titulo}`, sub: [e?.codigo, e?.nombre, d.item("estado_orden", o.estado)?.nombre].filter(Boolean).join(" · "), a: "/ordenes/" + o.id, busca: llano([n, o.numero, o.titulo, e?.codigo, e?.nombre].join(" ")) }); }
     for (const x of d.repuestos) if (x.activo) r.push({ grupo: "Repuestos", ico: "producto", t: x.nombre, sub: [x.codigo, `stock: ${x.stock}`, x.ubicacion].filter(Boolean).join(" · "), a: "/stock?q=" + encodeURIComponent(x.codigo || x.nombre), busca: llano([x.codigo, x.nombre, x.ubicacion].join(" ")) });
     if (p === "jefe" || p === "encargado") for (const x of d.proveedores) r.push({ grupo: "Proveedores", ico: "usuarios", t: x.nombre, sub: x.rubro || "", a: "/proveedores?q=" + encodeURIComponent(x.nombre), busca: llano([x.nombre, x.rubro].join(" ")) });
+    for (const x of d.proyectos) r.push({ grupo: "Proyectos", ico: "proyecto", t: x.nombre, sub: "Proyecto", a: "/proyectos/" + x.id, busca: llano([x.nombre, x.objetivo].join(" ")) });
+    if (p === "jefe") for (const x of d.proyecto_averiguaciones) { const py = d.proyectos.find((y) => y.id === x.proyecto_id)?.nombre || "", pv = d.proveedores.find((y) => y.id === x.proveedor_id)?.nombre;
+      r.push({ grupo: "Averiguaciones de proyectos", ico: "proyecto", t: x.titulo, sub: [py, pv].filter(Boolean).join(" · "), a: `/proyectos/${x.proyecto_id}?q=${encodeURIComponent(x.titulo)}`, busca: llano([x.titulo, x.detalle, py, pv, ...x.archivos.map((f) => f.nombre)].join(" ")) }); }
     return r;
   }, [d, tema, p]);
   const palabras = llano(q).split(/\s+/).filter(Boolean);

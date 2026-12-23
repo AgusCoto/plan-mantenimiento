@@ -1,5 +1,5 @@
 // Pantallas y menú. El menú se arma por secciones, como en W-Main:
-// Día a día · Equipos · Stock y compras · Historial · Informes · Ajustes (cada una se pliega).
+// Día a día · Equipos · Stock y compras · Proyectos · Historial · Informes · Ajustes (cada una se pliega).
 import { Navigate, Route } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { Perfil } from "../sistema/tokens";
@@ -28,6 +28,8 @@ import { Vencimientos } from "./vencimientos/Vencimientos";
 import { Turno } from "./operario/Turno";
 import { Ayuda, BuscarFallas, HistorialIntervenciones, Manuales, ResumenDireccion } from "./Consultas";
 import { InformeSemanal } from "./InformeSemanal";
+import { Proyectos } from "./proyectos/Proyectos";
+import { Proyecto } from "./proyectos/Proyecto";
 
 export interface ItemMenu { a: string; texto: string; ico: string; insignia?: number; perfiles: Perfil[]; /** Otras palabras con las que se la puede buscar */ claves?: string }
 export interface Seccion { titulo: string; items: ItemMenu[] }
@@ -58,6 +60,9 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
       ...(c.gestion ? [{ a: "/stock", texto: "Stock de repuestos", ico: "producto", insignia: c.stock, perfiles: [...MANT, "direccion"] as Perfil[], claves: "almacen deposito" }] : []),
       { a: "/compras", texto: t("pedidos"), ico: "compras", insignia: c.compras, perfiles: ["jefe", "encargado", "direccion"], claves: "aprobar valor hora mano de obra" },
       { a: "/proveedores", texto: "Proveedores y contratistas", ico: "proveedores", perfiles: ["jefe", "encargado"], claves: "talleres" },
+    ] },
+    { titulo: "Proyectos", items: [
+      { a: "/proyectos", texto: "Proyectos", ico: "proyecto", perfiles: ["jefe", "direccion"], claves: "obras construccion desarrollo paneles solares presupuestos cotizaciones presentacion averiguaciones" },
     ] },
     { titulo: "Historial", items: [
       { a: "/fallas", texto: "Buscar fallas anteriores", ico: "buscar", perfiles: [...MANT, "direccion"], claves: "causas" },
@@ -109,6 +114,8 @@ export function rutasExtra(perfil: Perfil): ReactNode[] {
     <Route key="int" path="/intervenciones" element={solo([...MANT, "direccion"], perfil, <HistorialIntervenciones />)} />,
     <Route key="kpi" path="/indicadores" element={solo(["jefe", "encargado", "direccion"], perfil, <Indicadores />)} />,
     <Route key="inf" path="/informe" element={solo(["jefe", "encargado", "direccion"], perfil, <InformeSemanal />)} />,
+    <Route key="proys" path="/proyectos" element={solo(["jefe", "direccion"], perfil, <Proyectos />)} />,
+    <Route key="proy" path="/proyectos/:id" element={solo(["jefe", "direccion"], perfil, <Proyecto />)} />,
     <Route key="res" path="/resumen" element={solo(["jefe", "direccion"], perfil, <ResumenDireccion />)} />,
     <Route key="man" path="/manuales" element={solo(MANT, perfil, <Manuales />)} />,
     <Route key="mov" path="/movimientos" element={solo([...MANT, "direccion"], perfil, <Movimientos />)} />,

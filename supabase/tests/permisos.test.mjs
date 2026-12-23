@@ -594,5 +594,31 @@ prueba("«Enviar ahora» lo envía en el momento", sql("select estado from infor
 r = await enc.from("informes_semanales").select("semana"); prueba("el encargado de INY no ve el de LIM", filas(r) === 1 && r.data[0].semana === SEM, r);
 sql("select recordar_informe()"); prueba("los viernes se le recuerda al jefe si falta programarlo", sql(`select count(*) from avisos where titulo = 'Revisá el informe de la semana' and usuario_id = '${jefe.uid}'`) === "1");
 
+console.log("Proyectos");
+r = await enc.from("proyectos").insert({ nombre: "Del encargado" }).select(); prueba("el encargado no crea proyectos", !!r.error, r);
+r = await jefe.from("proyectos").insert({ nombre: "Parque solar", objetivo: "Bajar el gasto de energía", empresa_id: emp.INY }).select().single(); prueba("el jefe crea un proyecto", !r.error, r.error);
+const py = r.data?.id, pvp = sql("select id from proveedores limit 1") || (await jefe.from("proveedores").insert({ nombre: "Solar SA" }).select().single()).data.id;
+const RP = `${py}/secreto.pdf`, RD = `${py}/panel.pdf`, pdfP = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+for (const x of [RP, RD]) { r = await jefe.storage.from("proyectos").upload(x, pdfP); prueba("el jefe sube un archivo del proyecto", !r.error, r.error); }
+r = await jefe.from("proyecto_averiguaciones").insert([{ proyecto_id: py, tipo: "mail", titulo: "Mail privado", archivos: [{ ruta: RP, nombre: "secreto.pdf", mime: "application/pdf", bytes: 8 }] },
+  { proyecto_id: py, tipo: "hoja_datos", titulo: "Panel 550 W", destacada: true, archivos: [{ ruta: RD, nombre: "panel.pdf", mime: "application/pdf", bytes: 8 }] }]).select(); prueba("carga averiguaciones", filas(r) === 2, r);
+r = await jefe.from("proyecto_averiguaciones").insert({ proyecto_id: py, tipo: "enlace", titulo: "Enlace raro", url: "javascript:alert(1)" }).select(); prueba("un enlace que no es una página se rechaza", !!r.error, r);
+r = await jefe.from("proyecto_proveedores").insert({ proyecto_id: py, proveedor_id: pvp }).select(); prueba("suma proveedores", filas(r) === 1, r);
+r = await jefe.from("proyecto_costos").insert({ proyecto_id: py, descripcion: "Paneles", cantidad: 40, precio: 120 }).select(); prueba("y renglones del presupuesto", filas(r) === 1, r);
+const TP = ["proyectos", "proyecto_averiguaciones", "proyecto_proveedores", "proyecto_costos"];
+for (const [n, c] of [["dirección (sin compartir)", dir], ["el encargado", enc], ["el técnico", tec], ["el operario", op], ["sin sesión", anon]]) {
+  const rs = await Promise.all(TP.map((t) => c.from(t).select("id"))); prueba(`${n} no ve nada del proyecto`, rs.every(no), rs.map((x) => x.data)); }
+r = await dir.storage.from("proyectos").download(RD); prueba("ni sus archivos", !!r.error);
+r = await jefe.from("proyectos").update({ compartido: true }).eq("id", py).select(); prueba("al compartirlo, dirección recibe el aviso", filas(r) === 1 && sql(`select count(*) from avisos where tipo = 'proyecto' and usuario_id = '${dir.uid}'`) === "1", r);
+r = await dir.from("proyecto_averiguaciones").select("titulo"); prueba("dirección ve solo las averiguaciones destacadas", filas(r) === 1 && r.data[0].titulo === "Panel 550 W", r);
+r = await dir.from("proyecto_costos").select("id"); prueba("y el presupuesto", filas(r) === 1, r);
+r = await dir.storage.from("proyectos").download(RD); prueba("abre el archivo destacado", !r.error, r.error);
+r = await dir.storage.from("proyectos").download(RP); prueba("pero no el que no se destacó", !!r.error);
+r = await dir.from("proyectos").update({ nombre: "x y" }).eq("id", py).select(); prueba("dirección no modifica", no(r), r);
+r = await dir.from("proyectos").delete().eq("id", py).select(); prueba("ni borra", no(r), r);
+r = await enc.from("proyectos").select("id"); prueba("compartido, el encargado sigue sin verlo", no(r), r);
+r = await tec.storage.from("proyectos").upload(`${py}/x.pdf`, pdfP); prueba("el técnico no sube archivos al proyecto", !!r.error);
+r = await jefe.from("proyectos").delete().eq("id", py).select(); prueba("al borrar el proyecto se va todo lo suyo, y el proveedor queda", filas(r) === 1 && sql("select count(*) from proyecto_averiguaciones") === "0" && sql(`select count(*) from proveedores where id = '${pvp}'`) === "1", r);
+
 console.log(`\n${ok} correctas, ${mal} con problemas`);
 process.exit(mal ? 1 : 0);
