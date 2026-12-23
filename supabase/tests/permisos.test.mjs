@@ -600,7 +600,7 @@ r = await jefe.from("proyectos").insert({ nombre: "Parque solar", objetivo: "Baj
 const py = r.data?.id, pvp = sql("select id from proveedores limit 1") || (await jefe.from("proveedores").insert({ nombre: "Solar SA" }).select().single()).data.id;
 const RP = `${py}/secreto.pdf`, RD = `${py}/panel.pdf`, pdfP = new Blob(["%PDF-1.4"], { type: "application/pdf" });
 for (const x of [RP, RD]) { r = await jefe.storage.from("proyectos").upload(x, pdfP); prueba("el jefe sube un archivo del proyecto", !r.error, r.error); }
-r = await jefe.from("proyecto_averiguaciones").insert([{ proyecto_id: py, tipo: "mail", titulo: "Mail privado", archivos: [{ ruta: RP, nombre: "secreto.pdf", mime: "application/pdf", bytes: 8 }] },
+r = await jefe.from("proyecto_averiguaciones").insert([{ proyecto_id: py, tipo: "mail", titulo: "Mail privado", destacada: false, archivos: [{ ruta: RP, nombre: "secreto.pdf", mime: "application/pdf", bytes: 8 }] },
   { proyecto_id: py, tipo: "hoja_datos", titulo: "Panel 550 W", destacada: true, archivos: [{ ruta: RD, nombre: "panel.pdf", mime: "application/pdf", bytes: 8 }] }]).select(); prueba("carga averiguaciones", filas(r) === 2, r);
 r = await jefe.from("proyecto_averiguaciones").insert({ proyecto_id: py, tipo: "enlace", titulo: "Enlace raro", url: "javascript:alert(1)" }).select(); prueba("un enlace que no es una página se rechaza", !!r.error, r);
 r = await jefe.from("proyecto_proveedores").insert({ proyecto_id: py, proveedor_id: pvp }).select(); prueba("suma proveedores", filas(r) === 1, r);
