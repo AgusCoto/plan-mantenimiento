@@ -12,6 +12,7 @@
     "test:permisos": "node supabase/tests/permisos.test.mjs",
     "test:avisos": "node --experimental-strip-types supabase/tests/funcion-avisos.test.mjs",
     "test:recuperar": "node --experimental-strip-types supabase/tests/funcion-recuperar.test.mjs",
+    "test:informe": "node --experimental-strip-types supabase/tests/funcion-informe.test.mjs",
     "test:ejemplo": "node supabase/tests/datos-ejemplo.test.mjs",
     "test:e2e": "node tests/recorrido.e2e.mjs"
   },

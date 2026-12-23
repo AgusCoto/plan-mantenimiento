@@ -400,7 +400,7 @@ export function Informes({ tk, poner }: { tk: Tokens; poner: Poner }) {
   const sec = tk.informes.secciones;
   const mover = (i: number, d: number) => { const n = [...sec]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x); poner("informes.secciones", n); };
   return (
-    <Grupo titulo="Informes" ayuda="El encabezado usa el logo y los colores de la marca. El envío por mail se suma en la etapa 3.">
+    <Grupo titulo="Informes" ayuda="El encabezado usa el logo y los colores de la marca. El informe semanal se revisa y se programa en Menú → Informe semanal; acá elegís los destinatarios, el día y la hora que propone.">
       <div className="lista">{[...sec, ...SECCIONES.map((s) => s[0]).filter((k) => !sec.includes(k))].map((k, i) => (
         <div key={k} className="item" style={{ alignItems: "center" }}>
           <label style={{ display: "flex", gap: 8, alignItems: "center", flex: 1, minHeight: 40 }}><input type="checkbox" checked={sec.includes(k)} onChange={(e) => poner("informes.secciones", e.target.checked ? [...sec, k] : sec.filter((x) => x !== k))} />{SECCIONES.find((s) => s[0] === k)?.[1]}</label>
@@ -408,7 +408,7 @@ export function Informes({ tk, poner }: { tk: Tokens; poner: Poner }) {
         </div>))}</div>
       <Campo label="Destinatarios (mails separados por coma)"><input type="text" value={tk.informes.destinatarios.join(", ")} onChange={(e) => poner("informes.destinatarios", e.target.value.split(",").map((x) => x.trim()).filter(Boolean))} /></Campo>
       <div className="fila">
-        <Campo label="Día del envío semanal"><select value={tk.informes.dia} onChange={(e) => poner("informes.dia", e.target.value)}>{["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"].map((x) => <option key={x}>{x}</option>)}</select></Campo>
+        <Campo label="Día que propone para el envío"><select value={tk.informes.dia} onChange={(e) => poner("informes.dia", e.target.value)}>{["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"].map((x) => <option key={x}>{x}</option>)}</select></Campo>
         <Campo label="Hora"><input type="time" value={tk.informes.hora} onChange={(e) => poner("informes.hora", e.target.value)} /></Campo>
       </div>
     </Grupo>

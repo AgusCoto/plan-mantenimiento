@@ -5,7 +5,7 @@
 //     contando solo la parte del tiempo en que el equipo trabaja (horas de operación por semana / 168).
 //   · Horas de operación: horas por semana del equipo (o el valor general) × semanas del período.
 //   · Costos: mano de obra (horas × valor hora), repuestos y servicios de las órdenes terminadas,
-//     y reparaciones externas que volvieron (igual que en el Informe mensual).
+//     y reparaciones externas que volvieron (igual que en el Informe semanal).
 // Lo único que se carga a mano: horas de operación por semana, valor de reposición, horas estimadas
 // de las órdenes (si no, se estiman con el historial) y la facturación mensual.
 import type { useDatos } from "../../datos/store";

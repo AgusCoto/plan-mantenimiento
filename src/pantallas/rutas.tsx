@@ -26,7 +26,8 @@ import { Stock } from "./stock/Stock";
 import { Analisis } from "./analisis/Analisis";
 import { Vencimientos } from "./vencimientos/Vencimientos";
 import { Turno } from "./operario/Turno";
-import { Ayuda, BuscarFallas, HistorialIntervenciones, InformeMensual, Manuales, ResumenDireccion } from "./Consultas";
+import { Ayuda, BuscarFallas, HistorialIntervenciones, Manuales, ResumenDireccion } from "./Consultas";
+import { InformeSemanal } from "./InformeSemanal";
 
 export interface ItemMenu { a: string; texto: string; ico: string; insignia?: number; perfiles: Perfil[]; /** Otras palabras con las que se la puede buscar */ claves?: string }
 export interface Seccion { titulo: string; items: ItemMenu[] }
@@ -66,7 +67,7 @@ export function secciones(t: (k: Termino) => string, c: Contadores): Seccion[] {
     { titulo: "Informes", items: [
       { a: "/indicadores", texto: "Indicadores", ico: "pulso", perfiles: ["jefe", "encargado", "direccion"], claves: "mtbf mttr disponibilidad kpi facturacion parametros" },
       ...(c.gestion ? [{ a: "/analisis", texto: "Análisis de fallas", ico: "grafico", perfiles: ["jefe", "encargado", "direccion"] as Perfil[], claves: "pareto causa raiz repetidas" }] : []),
-      { a: "/informe", texto: "Informe mensual", ico: "registro", perfiles: ["jefe", "encargado", "direccion"], claves: "gasto pdf" },
+      { a: "/informe", texto: "Informe semanal", ico: "registro", perfiles: ["jefe", "encargado", "direccion"], claves: "gasto pdf semana mail enviar" },
       { a: "/resumen", texto: "Resumen para Dirección", ico: "tablero", perfiles: ["jefe", "direccion"] },
       { a: "/exportar", texto: "Exportar datos", ico: "descargar", perfiles: ["jefe", "direccion"], claves: "excel csv respaldo" },
     ] },
@@ -107,7 +108,7 @@ export function rutasExtra(perfil: Perfil): ReactNode[] {
     <Route key="fal" path="/fallas" element={solo([...MANT, "direccion"], perfil, <BuscarFallas />)} />,
     <Route key="int" path="/intervenciones" element={solo([...MANT, "direccion"], perfil, <HistorialIntervenciones />)} />,
     <Route key="kpi" path="/indicadores" element={solo(["jefe", "encargado", "direccion"], perfil, <Indicadores />)} />,
-    <Route key="inf" path="/informe" element={solo(["jefe", "encargado", "direccion"], perfil, <InformeMensual />)} />,
+    <Route key="inf" path="/informe" element={solo(["jefe", "encargado", "direccion"], perfil, <InformeSemanal />)} />,
     <Route key="res" path="/resumen" element={solo(["jefe", "direccion"], perfil, <ResumenDireccion />)} />,
     <Route key="man" path="/manuales" element={solo(MANT, perfil, <Manuales />)} />,
     <Route key="mov" path="/movimientos" element={solo([...MANT, "direccion"], perfil, <Movimientos />)} />,

@@ -564,5 +564,35 @@ r = await jefe.rpc("pedir_borrar_ficha", { p_ficha: fbC.id, p_motivo: "Cierre eq
 prueba("borrar la ficha de cierre vuelve la orden a «en curso» y devuelve la firma para borrarla", !r.error && sql(`select estado from ordenes where id = '${otB.id}'`) === "en_curso"
   && Array.isArray(r.data) && r.data.includes(`${tec.uid}/firma-b.png`), r.error || JSON.stringify(r.data));
 
+console.log("Informe semanal");
+const SEM = "2026-12-14", inf = (c, extra = {}) => c.rpc("programar_informe", { p_semana: SEM, p_empresa: emp.INY, p_comentario: "Semana tranquila", p_textos: {}, p_contenido: { titulo: "Informe" }, p_destinatarios: ["Gerencia@Ejemplo.com", "gerencia@ejemplo.com"], p_enviar_en: new Date(Date.now() + 864e5).toISOString(), ...extra });
+for (const [n, c] of [["encargado", enc], ["técnico", tec], ["dirección", dir], ["operario", op], ["sin sesión", anon]]) { r = await inf(c); prueba(`${n}: no programa informes`, !!r.error, r); }
+r = await jefe.rpc("guardar_informe", { p_semana: SEM, p_empresa: emp.INY, p_comentario: "Borrador", p_textos: { a: { falla: "Pérdida de aceite" } } }); prueba("el jefe guarda el borrador", !r.error, r.error);
+const inf1 = r.data;
+r = await dir.from("informes_semanales").select("id"); prueba("dirección no ve lo que no se envió", no(r), r);
+r = await jefe.rpc("guardar_informe", { p_semana: "2026-12-15", p_empresa: null, p_comentario: "", p_textos: {} }); prueba("la semana empieza un lunes", !!r.error, r);
+r = await inf(jefe, { p_destinatarios: ["no-es-un-mail"] }); prueba("un mail mal escrito se rechaza", /no parece válido/.test(r.error?.message || ""), r);
+r = await inf(jefe, { p_url: "https://otro-sitio.com/functions/v1/informe-semanal" });
+prueba("el jefe lo programa (sin repetir mails y sin aceptar otra dirección de envío)", r.data === inf1 && sql(`select estado || '|' || array_to_string(destinatarios, ',') from informes_semanales where id = '${inf1}'`) === "programado|gerencia@ejemplo.com"
+  && sql("select count(*) from servidor where clave = 'url_funcion_informe'") === "0", r.error);
+r = await jefe.rpc("guardar_informe", { p_semana: SEM, p_empresa: emp.INY, p_comentario: "x", p_textos: {} }); prueba("programado no se cambia sin volver a revisarlo", !!r.error, r);
+prueba("antes de la hora no se envía", sql("select enviar_informes()") === "0" && sql(`select estado from informes_semanales where id = '${inf1}'`) === "programado");
+r = await dir.from("informes_semanales").select("id"); prueba("ni lo ve dirección", no(r), r);
+r = await dir.rpc("desprogramar_informe", { p_id: inf1 }); prueba("dirección no lo cancela", !!r.error, r);
+r = await jefe.rpc("desprogramar_informe", { p_id: inf1 }); prueba("el jefe puede volver a revisarlo", !r.error && sql(`select estado from informes_semanales where id = '${inf1}'`) === "borrador", r.error);
+r = await inf(jefe); sql(`update informes_semanales set enviar_en = now() - interval '1 minute' where id = '${inf1}'`);
+prueba("a la hora elegida se envía solo", sql("select enviar_informes()") === "1" && sql(`select estado from informes_semanales where id = '${inf1}'`) === "enviado");
+prueba("dirección recibe el aviso en la app, una sola vez", sql("select enviar_informes()") === "0" && sql(`select count(*) from avisos where tipo = 'informe_semanal' and usuario_id = '${dir.uid}'`) === "1");
+r = await dir.from("informes_semanales").select("comentario,contenido"); prueba("y ve el informe", filas(r) === 1 && r.data[0].contenido.titulo === "Informe", r);
+prueba("sin la función de mail, queda dicho y se le avisa al jefe", sql(`select mail_estado from informes_semanales where id = '${inf1}'`) === "error" && sql(`select count(*) from avisos where tipo = 'informe_semanal' and usuario_id = '${jefe.uid}'`) === "1");
+r = await inf(jefe); prueba("lo enviado no se vuelve a programar", !!r.error, r);
+r = await jefe.from("informes_semanales").update({ comentario: "x" }).eq("id", inf1).select(); prueba("ni se cambia a mano", no(r), r);
+r = await tec.from("informes_semanales").select("id"); prueba("el técnico no ve informes", no(r), r);
+for (const fn of ["tomar_informes", "enviar_informes", "recordar_informe"]) { r = await jefe.rpc(fn); prueba(`nadie llama a ${fn} desde la app`, !!r.error, r); }
+r = await jefe.rpc("programar_informe", { p_semana: "2026-12-07", p_empresa: emp.LIM, p_comentario: "", p_textos: {}, p_contenido: { titulo: "LIM" }, p_destinatarios: [] });
+prueba("«Enviar ahora» lo envía en el momento", sql("select estado from informes_semanales where semana = '2026-12-07'") === "enviado", r.error);
+r = await enc.from("informes_semanales").select("semana"); prueba("el encargado de INY no ve el de LIM", filas(r) === 1 && r.data[0].semana === SEM, r);
+sql("select recordar_informe()"); prueba("los viernes se le recuerda al jefe si falta programarlo", sql(`select count(*) from avisos where titulo = 'Revisá el informe de la semana' and usuario_id = '${jefe.uid}'`) === "1");
+
 console.log(`\n${ok} correctas, ${mal} con problemas`);
 process.exit(mal ? 1 : 0);

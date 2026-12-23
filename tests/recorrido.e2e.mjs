@@ -669,9 +669,28 @@ prueba("Buscar fallas anteriores encuentra la de aceite y qué se hizo", /INY-IN
 await foto(yo2, "63-buscar-fallas");
 await yo2.goto(APP + "intervenciones"); await yo2.waitForSelector("main table tbody tr");
 prueba("Historial de intervenciones lista las fichas", /Desarme del cilindro/.test(await yo2.textContent("main table")));
-await yo2.goto(APP + "informe"); await yo2.waitForSelector("h1:has-text('Informe mensual')");
-prueba("Informe mensual con sus indicadores", /Órdenes terminadas/.test(await yo2.textContent("main")) && /Gasto por empresa/.test(await yo2.textContent("main")));
-await foto(yo2, "64-informe");
+await yo2.goto(APP + "informe"); await yo2.waitForSelector("h1:has-text('Informe semanal')");
+{
+  // La semana de hoy, aunque la prueba corra un lunes (ese día se propone la anterior)
+  const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); const lunes = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  await yo2.goto(APP + "informe?semana=" + lunes); await yo2.waitForSelector(".fallas-informe li");
+  prueba("Informe semanal con sus indicadores", /Órdenes terminadas/.test(await yo2.textContent("main")) && /Gasto por empresa/.test(await yo2.textContent("main")));
+  const caso = yo2.locator(".fallas-informe li", { hasText: "INY-INY-001" }).first();
+  prueba("cada falla sale con su descripción y qué se hizo", (await caso.locator("textarea").first().inputValue()).length > 5, await caso.textContent());
+  await caso.locator("textarea").first().fill("Perdía aceite por el cilindro de cierre");
+  await yo2.fill("textarea[placeholder^='Lo más importante']", "Semana con una sola parada importante."); await yo2.press("textarea[placeholder^='Lo más importante']", "Tab");
+  prueba("lo que corrige el jefe se guarda solo", !!(await yo2.waitForSelector("text=Cambios guardados", { timeout: 8000 }).catch(() => null)) && sql("select textos::text like '%Perdía aceite por el cilindro%' from informes_semanales") === "t");
+  await yo2.reload(); await yo2.waitForSelector(".fallas-informe li");
+  prueba("y sigue al volver a entrar", (await yo2.inputValue("textarea[placeholder^='Lo más importante']")) === "Semana con una sola parada importante.");
+  await foto(yo2, "64-informe");
+  await yo2.click("button:has-text('Programar el envío')"); await yo2.waitForSelector(".ventana form");
+  await yo2.fill(".ventana textarea[name=mails]", "gerencia@ejemplo.com"); await foto(yo2, "64b-programar-informe");
+  await yo2.click(".ventana button[type=submit]");
+  prueba("se programa el envío con día y hora", !!(await yo2.waitForSelector(".envio[data-estado=programado] h2:has-text('Se envía el')", { timeout: 8000 }).catch(() => null)) && sql("select enviar_en > now() and contenido::text like '%Perdía aceite por el cilindro%' from informes_semanales") === "t");
+  await yo2.click("button:has-text('Volver a revisar')"); await yo2.waitForSelector(".envio[data-estado=borrador]");
+  await yo2.click("button:has-text('Programar el envío')"); await yo2.click(".ventana label:has-text('Enviarlo ahora')"); await yo2.click(".ventana button[type=submit]");
+  prueba("«Enviarlo ahora» lo deja enviado", !!(await yo2.waitForSelector(".envio h2:has-text('Enviado el')", { timeout: 8000 }).catch(() => null)));
+}
 await yo2.goto(APP + "resumen"); await yo2.waitForSelector("h1:has-text('Resumen para Dirección')");
 prueba("Resumen para Dirección", /Lo más urgente/.test(await yo2.textContent("main")));
 await yo2.goto(APP + "manuales"); await yo2.waitForSelector("h1:has-text('Manuales')");

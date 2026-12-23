@@ -106,12 +106,26 @@ export interface PedidoBorrado {
 }
 export interface MailUsuario { usuario_id: string; email: string; actualizado_en: string }
 
+/** Informe semanal. «contenido» es la copia fija de lo que el jefe revisó y es lo que se envía (la lee también la función «informe-semanal»). */
+export interface FallaInforme { id: string; orden?: string; orden_id?: string; codigo: string; equipo: string; falla: string; hecho: string; estado: string; color: "ok" | "alerta" | "critico" | "info"; parada: number }
+export interface ContenidoInforme {
+  titulo: string; empresa: string; numeros: { v: string; k: string; c?: string }[]; fallas: FallaInforme[];
+  gasto: { nombre: string; monto: string }[]; total: string; paradas: { codigo: string; nombre: string; horas: string }[];
+  terminadas: { orden: string; orden_id: string; codigo: string; trabajo: string; tipo: string; costo: string }[]; generado_en: string;
+}
+export type TextosInforme = Record<string, { falla?: string; hecho?: string }>;
+export interface InformeSemanal extends Control {
+  id: string; semana: string; empresa_id: string | null; estado: "borrador" | "programado" | "enviado"; comentario: string | null; textos: TextosInforme;
+  contenido: ContenidoInforme | null; destinatarios: string[]; enviar_en: string | null; enviado_en: string | null;
+  mail_estado: "pendiente" | "enviado" | "error" | null; mail_error: string | null;
+}
+
 export interface Datos {
   empresas: Empresa[]; usuarios: Usuario[]; usuario_empresas: UsuarioEmpresa[]; areas: Area[]; tipos_equipo: TipoEquipo[]; listas: ItemLista[]; config: Config[];
   proveedores: Proveedor[]; equipos: Equipo[]; equipo_alias: Alias[]; documentos: Documento[]; movimientos_equipo: Movimiento[]; reportes_falla: Reporte[];
   ordenes: Orden[]; fichas: Ficha[]; costos_orden: Costo[]; pedidos_compra: Pedido[]; adjuntos: Adjunto[]; registro_cambios: Cambio[]; temas: Tema[]; avisos: Aviso[]; preventivos: Preventivo[]; facturacion: Facturacion[];
   mediciones: Medicion[]; repuestos: Repuesto[]; movimientos_stock: MovStock[]; analisis_falla: Analisis[]; plantillas_preventivo: Plantilla[]; vencimientos: Vencimiento[];
-  pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[]; pedidos_borrado: PedidoBorrado[];
+  pedidos_clave: PedidoClave[]; mails_usuarios: MailUsuario[]; pedidos_borrado: PedidoBorrado[]; informes_semanales: InformeSemanal[];
 }
 export type Tabla = keyof Datos;
 

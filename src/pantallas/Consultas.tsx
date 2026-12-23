@@ -1,12 +1,12 @@
 // Consultas e informes (como en W-Main): buscar fallas anteriores, historial de intervenciones,
-// informe mensual, resumen para dirección, manuales y «¿Dónde está cada cosa?».
+// resumen para dirección, manuales y «¿Dónde está cada cosa?».
 import { Evolucion } from "./indicadores/Evolucion";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useDatos } from "../datos/store";
 import { useSesion } from "../datos/sesion";
 import { useTema } from "../sistema/tema";
-import { Campo, Codigo, Emp, Pastilla, Ventana, abrir, avisar, confirmar, descargar } from "../comun/ui";
+import { Campo, Codigo, Pastilla, Ventana, abrir, avisar, confirmar, descargar } from "../comun/ui";
 import { sb, falla, mensajeError } from "../datos/supabase";
 import { fd, fdt, hoy, nf, pesos } from "../comun/formato";
 import { xlsx } from "../comun/exportar";
@@ -18,12 +18,12 @@ import { useResumenPrev } from "./preventivos/Preventivos";
 import { TIPO_OT, type Equipo, type Ficha, type Orden } from "../datos/tipos";
 
 type D = ReturnType<typeof useDatos>;
-const enEmpresa = (e: Equipo | undefined, emp: string) => !emp || e?.empresa_duena_id === emp || e?.empresa_ubicacion_id === emp;
-function FiltroEmpresa({ emp, setEmp }: { emp: string; setEmp: (v: string) => void }) {
+export const enEmpresa = (e: Equipo | undefined, emp: string) => !emp || e?.empresa_duena_id === emp || e?.empresa_ubicacion_id === emp;
+export function FiltroEmpresa({ emp, setEmp }: { emp: string; setEmp: (v: string) => void }) {
   const d = useDatos();
   return <select value={emp} onChange={(e) => setEmp(e.target.value)} aria-label="Empresa"><option value="">Todas las empresas</option>{d.empresas.map((e) => <option key={e.id} value={e.id}>{e.sigla} · {e.nombre}</option>)}</select>;
 }
-const Imprimir = () => <button className="boton" onClick={() => window.print()}><Ico n="descargar" />Imprimir o guardar en PDF</button>;
+export const Imprimir = () => <button className="boton" onClick={() => window.print()}><Ico n="descargar" />Imprimir o guardar en PDF</button>;
 const quienFicha = (d: D, f: Ficha) => d.usuarioDe(f.tecnico_id)?.nombre || d.proveedores.find((p) => p.id === f.contratista_id)?.nombre || "—";
 
 /* ---------- Buscar fallas anteriores ---------- */
@@ -184,62 +184,8 @@ export function HistorialIntervenciones() {
   );
 }
 
-/* ---------- Informe mensual ---------- */
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-function Kpi({ v, k, c = "" }: { v: ReactNode; k: string; c?: string }) { return <div className={"kpi " + c}><span className="v">{v}</span><span className="k">{k}</span></div>; }
-export function InformeMensual() {
-  const d = useDatos();
-  const [mes, setMes] = useState(hoy().slice(0, 7)); const [emp, setEmp] = useState("");
-  const enMes = (s: string | null | undefined) => !!s && s.slice(0, 7) === mes;
-  const deEmp = (equipoId: string | null | undefined) => enEmpresa(d.equipo(equipoId), emp);
-  const ordenes = d.ordenes.filter((o) => deEmp(o.equipo_id) && o.estado !== "anulada");
-  const creadas = ordenes.filter((o) => enMes(o.creado_en)), terminadas = ordenes.filter((o) => enMes(o.terminada_en));
-  const fichas = d.fichas.filter((f) => enMes(f.hecho_en) && deEmp(d.ordenes.find((o) => o.id === f.orden_id)?.equipo_id));
-  const reportes = d.reportes_falla.filter((r) => enMes(r.hecho_en) && deEmp(r.equipo_id));
-  const horas = fichas.filter((f) => f.tecnico_id).reduce((a, f) => a + Number(f.horas), 0), parada = fichas.reduce((a, f) => a + Number(f.horas_parada), 0);
-  const vh = Number(d.conf("valor_hora_tecnico", 0)) || 0;
-  // Costos: lo cargado en las órdenes terminadas en el mes y las reparaciones externas que volvieron en el mes
-  const costosPorEmpresa = new Map<string, number>();
-  for (const o of terminadas) costosPorEmpresa.set(o.empresa_cargo_id, (costosPorEmpresa.get(o.empresa_cargo_id) || 0) + costoOrden(d, o.id).total);
-  for (const m of d.movimientos_equipo.filter((x) => x.tipo === "reparacion_externa" && enMes(x.fecha_vuelta) && deEmp(x.equipo_id))) {
-    const e = d.equipo(m.equipo_id); if (e) costosPorEmpresa.set(e.empresa_duena_id, (costosPorEmpresa.get(e.empresa_duena_id) || 0) + Number(m.presupuesto || 0));
-  }
-  const total = [...costosPorEmpresa.values()].reduce((a, b) => a + b, 0);
-  const paradaPorEquipo = new Map<string, number>();
-  fichas.forEach((f) => { const eq = d.ordenes.find((o) => o.id === f.orden_id)?.equipo_id; if (eq && Number(f.horas_parada)) paradaPorEquipo.set(eq, (paradaPorEquipo.get(eq) || 0) + Number(f.horas_parada)); });
-  const porFalla = new Map<string, number>(); reportes.forEach((r) => porFalla.set(r.tipo_falla, (porFalla.get(r.tipo_falla) || 0) + 1));
-  const porCausa = new Map<string, number>(); fichas.filter((f) => f.causa).forEach((f) => porCausa.set(f.causa!, (porCausa.get(f.causa!) || 0) + 1));
-  const prevGeneradas = creadas.filter((o) => o.tipo === "preventiva"), prevHechas = prevGeneradas.filter((o) => o.terminada_en);
-  const corr = terminadas.filter((o) => o.tipo === "correctiva");
-  const mttr = corr.length ? corr.reduce((a, o) => a + (new Date(o.terminada_en!).getTime() - new Date(o.creado_en).getTime()) / 36e5, 0) / corr.length : null;
-  const [a, m] = mes.split("-").map(Number);
-  const top = (mapa: Map<string, number>, nombre: (k: string) => string, unidad = "") => [...mapa].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => <li key={k}>{nombre(k)}: <b>{nf.format(v)}{unidad}</b></li>);
-  return (
-    <div className="informe">
-      <div className="encabezado"><div><h1>Informe mensual · {MESES[m - 1]} {a}</h1><p>{emp ? d.empresa(emp)?.nombre : "Todas las empresas"}. Generado el {fdt(new Date().toISOString())}.</p></div><span className="sp" /><Imprimir /></div>
-      <div className="filtros no-imprimir"><input type="month" value={mes} max={hoy().slice(0, 7)} onChange={(e) => setMes(e.target.value || hoy().slice(0, 7))} aria-label="Mes" /><FiltroEmpresa emp={emp} setEmp={setEmp} /></div>
-      <div className="kpis">
-        <Kpi v={creadas.length} k="Órdenes abiertas en el mes" /><Kpi v={terminadas.length} k="Órdenes terminadas" c="ok" />
-        <Kpi v={ordenes.filter((o) => ACTIVAS.includes(o.estado)).length} k="Pendientes hoy" c="alerta" /><Kpi v={reportes.length} k="Fallas reportadas" />
-        <Kpi v={nf.format(horas) + " h"} k="Horas de trabajo" /><Kpi v={nf.format(parada) + " h"} k="Horas de máquina parada" c={parada ? "critico" : ""} />
-        <Kpi v={mttr != null ? nf.format(mttr) + " h" : "—"} k="Tiempo medio de reparación" />
-        <Kpi v={prevGeneradas.length ? Math.round((100 * prevHechas.length) / prevGeneradas.length) + " %" : "—"} k={`Preventivos cumplidos (${prevHechas.length} de ${prevGeneradas.length})`} />
-      </div>
-      <div className="grilla g2">
-        <section className="panel"><h2>Gasto por empresa</h2>{costosPorEmpresa.size ? <div className="tabla"><table><tbody>
-          {[...costosPorEmpresa].sort((x, y) => y[1] - x[1]).map(([k, v]) => { const e = d.empresa(k); return <tr key={k}><td>{e && <Emp sigla={e.sigla} nombre={e.nombre} />}</td><td className="n">{pesos(v)}</td></tr>; })}
-          <tr><td><b>Total</b></td><td className="n"><b>{pesos(total)}</b></td></tr></tbody></table></div> : <p className="vacio">Sin gastos en el mes.</p>}
-          <p className="chico suave">Mano de obra (horas × {pesos(vh)}), repuestos y servicios de las órdenes terminadas en el mes, y reparaciones externas que volvieron en el mes.</p></section>
-        <section className="panel"><h2>Equipos con más horas de parada</h2>{paradaPorEquipo.size ? <ol>{top(paradaPorEquipo, (k) => `${d.equipo(k)?.codigo} · ${d.equipo(k)?.nombre}`, " h")}</ol> : <p className="vacio">Sin paradas cargadas.</p>}</section>
-        <section className="panel"><h2>Fallas por tipo</h2>{porFalla.size ? <ul>{top(porFalla, (k) => d.item("tipo_falla", k)?.nombre || k)}</ul> : <p className="vacio">Sin fallas reportadas.</p>}</section>
-        <section className="panel"><h2>Causas</h2>{porCausa.size ? <ul>{top(porCausa, (k) => d.item("causa", k)?.nombre || k)}</ul> : <p className="vacio">Sin causas cargadas.</p>}</section>
-      </div>
-      <section className="panel"><h2>Órdenes terminadas en el mes</h2>{terminadas.length ? <div className="tabla"><table><thead><tr><th>Orden</th><th>Equipo</th><th>Trabajo</th><th>Tipo</th><th className="n">Costo</th></tr></thead><tbody>
-        {terminadas.map((o) => <tr key={o.id}><td><Link to={"/ordenes/" + o.id}>OT-{num4(o.numero)}</Link></td><td><Codigo>{d.equipo(o.equipo_id)?.codigo}</Codigo></td><td>{o.titulo}</td><td>{o.tipo}</td><td className="n">{pesos(costoOrden(d, o.id).total)}</td></tr>)}
-      </tbody></table></div> : <p className="vacio">Ninguna.</p>}</section>
-    </div>
-  );
-}
+export function Kpi({ v, k, c = "" }: { v: ReactNode; k: string; c?: string }) { return <div className={"kpi " + c}><span className="v">{v}</span><span className="k">{k}</span></div>; }
 
 /* ---------- Resumen para Dirección ---------- */
 export function ResumenDireccion() {
@@ -277,7 +223,7 @@ export function ResumenDireccion() {
         {prestados.length > 0 && <section className="panel"><h2>Equipos prestados a otra empresa</h2><div className="lista">{prestados.map((e) => (
           <Link key={e.id} className="item" to={"/equipos/" + e.id}><div className="cuerpo-item"><div className="t">{e.nombre}</div><div className="meta"><Codigo>{e.codigo}</Codigo><span>de {d.empresa(e.empresa_duena_id)?.sigla} en {d.empresa(e.empresa_ubicacion_id)?.sigla}</span></div></div></Link>))}</div></section>}
       </div>
-      <p className="chico suave no-imprimir">Para el detalle de un mes, mirá el <Link to="/informe">Informe mensual</Link>.</p>
+      <p className="chico suave no-imprimir">Para el detalle de cada semana, mirá el <Link to="/informe">Informe semanal</Link>.</p>
     </div>
   );
 }
@@ -343,7 +289,7 @@ export function Ayuda() {
         {p !== "operario" && p !== "tecnico" && <Q q="¿Dónde cargo matafuegos, puesta a tierra y otros vencimientos?"><b>Menú → Vencimientos legales</b>: con su fecha, aviso previo, cada cuánto se renueva y el certificado. Avisa antes de que venza y cada semana mientras siga pendiente.</Q>}
         {p !== "operario" && <Q q="¿Qué es el bloqueo de energías?">En la ficha de cada equipo se carga qué energías hay que cortar antes de intervenir (eléctrica, neumática, hidráulica…), dónde y cómo se verifica. Aparece en cada orden y el técnico confirma el bloqueo al cargar la ficha.</Q>}
         {p !== "operario" && p !== "tecnico" && <Q q="¿Dónde veo los indicadores (MTBF, MTTR, disponibilidad…)?"><b>Menú → Indicadores</b>. La app los calcula sola con las órdenes, fichas y costos. Para que sean exactos: cargá las horas de máquina parada en las fichas, las horas de operación y el valor de reposición en la ficha de cada equipo{p === "jefe" ? ", y la facturación mensual en la misma pantalla" : ""}.</Q>}
-        {(p === "jefe" || p === "direccion") && <Q q="¿Dónde están los informes?"><b>Menú → Informe mensual</b> y <b>Resumen para Dirección</b> (se imprimen o guardan en PDF), <b>Historial de modificaciones</b> y <b>Exportar datos</b> (Excel).</Q>}
+        {(p === "jefe" || p === "direccion") && <Q q="¿Dónde están los informes?"><b>Menú → Informe semanal</b>{p === "jefe" ? " (lo revisás y programás su envío a Dirección)" : " (te llega cuando el jefe lo revisa)"} y <b>Resumen para Dirección</b> (se imprimen o guardan en PDF), <b>Historial de modificaciones</b> y <b>Exportar datos</b> (Excel).</Q>}
         <Q q="Sin señal, ¿se pierde lo que cargo?">No. Queda guardado en el celular y se envía solo al volver la señal. Arriba se ve «Sin señal: N cargas pendientes».</Q>
         <Q q="¿Cómo recibo los avisos en el celular?"><b>Mi cuenta → Activar avisos en este celular</b>. En iPhone, primero agregá la app a la pantalla de inicio (Safari → Compartir → Agregar a inicio).</Q>
       </section>

@@ -173,7 +173,7 @@ function ResumenDia() {
 function Accesos() {
   const d = useDatos(), s = useSesion(), tema = useTema(), p = s.usuario!.perfil, g = hayGestion(d);
   const l: ([string, string, string, string] | false)[] = p === "direccion"
-    ? [["/resumen", "tablero", "Resumen", "Cómo está todo hoy"], ["/indicadores", "pulso", "Indicadores", "Evolución mes a mes"], ["/informe", "registro", "Informe mensual", "Gastos y trabajos"], ["/ordenes", "ordenes", "Órdenes", "En qué se está trabajando"]]
+    ? [["/resumen", "tablero", "Resumen", "Cómo está todo hoy"], ["/indicadores", "pulso", "Indicadores", "Evolución mes a mes"], ["/informe", "registro", "Informe semanal", "Fallas, trabajos y gastos"], ["/ordenes", "ordenes", "Órdenes", "En qué se está trabajando"]]
     : [p === "tecnico" ? ["/ordenes", "ordenes", "Mis órdenes", "Lo que tenés para hacer"] : ["/ordenes/nueva", "mas", "Nueva orden", "Equipo y qué le pasa"],
       ["/escanear", "escanear", "Escanear equipo", "Etiqueta QR o chip NFC"], ["/reportar", "reportes", tema.t("reportar"), "Avisar que algo anda mal"],
       g && ["/programacion", "programacion", p === "tecnico" ? "Mi semana" : "Programar la semana", "Quién hace qué y cuándo"]];
